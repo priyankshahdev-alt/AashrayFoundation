@@ -4,11 +4,14 @@ import { adminMe } from "../lib/api";
 import AdminLogin from "./AdminLogin";
 import AdminLayout from "./AdminLayout";
 import Dashboard from "./Dashboard";
+import Activity from "./Activity";
 import PageEditor from "./PageEditor";
+import SectionEditor from "./SectionEditor";
 import MediaLibrary from "./MediaLibrary";
 import Settings from "./Settings";
 import Inbox from "./Inbox";
-import "./admin.css";
+import { ToastHost } from "./ui";
+import "./studio.css";
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined);
@@ -47,23 +50,35 @@ export default function AdminApp() {
   }, []);
 
   if (user === undefined) {
-    return <div className="admin-loading">Loading admin…</div>;
+    return (
+      <div className="studio-root flex min-h-screen items-center justify-center bg-[#eef1fa] text-[13px] text-muted">
+        Loading admin…
+      </div>
+    );
   }
 
   if (!user) {
-    return <AdminLogin onLogin={setUser} notice={authError} />;
+    return (
+      <>
+        <AdminLogin onLogin={setUser} notice={authError} />
+        <ToastHost />
+      </>
+    );
   }
 
   return (
     <AdminLayout user={user} onLogout={() => setUser(null)}>
       <Routes>
         <Route index element={<Dashboard />} />
-        <Route path="pages/:id" element={<PageEditor />} />
+        <Route path="activity" element={<Activity />} />
+        <Route path="pages/:pageId" element={<PageEditor />} />
+        <Route path="pages/:pageId/sections/:sectionId" element={<SectionEditor />} />
         <Route path="media" element={<MediaLibrary />} />
         <Route path="settings" element={<Settings />} />
         <Route path="inbox" element={<Inbox />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
+      <ToastHost />
     </AdminLayout>
   );
 }

@@ -218,6 +218,89 @@ export function itemSummary(item, type) {
   return data.title || data.name || "Untitled";
 }
 
+/** Per-section item limits (UI counter + prevent adding more). */
+export const SECTION_MAX_ITEMS = {
+  projects: 12,
+  stories: 12,
+  testimonials: 12,
+  partners: 24,
+  celebrities: 12,
+  team: 24,
+  gallery: 8,
+  documents: 24,
+  stats: 8,
+  detailStats: 8,
+  involved: 6,
+  cardsGrid: 12,
+  missionVision: 4,
+};
+
+export const ITEMS_LABEL = {
+  projects: "Projects",
+  stories: "Stories",
+  testimonials: "Testimonials",
+  partners: "Partner logos",
+  celebrities: "Celebrity supporters",
+  team: "Team members",
+  gallery: "Gallery photos",
+  documents: "Documents",
+  stats: "Numbers",
+  detailStats: "Numbers",
+  involved: "Cards",
+  cardsGrid: "Cards",
+  missionVision: "Blocks",
+};
+
+/** Material Symbols names used in the sidebar / activity feed. */
+export const SECTION_ICONS = {
+  banner: "image",
+  hero: "view_carousel",
+  stats: "bar_chart",
+  projects: "volunteer_activism",
+  missionVision: "flag",
+  involved: "handshake",
+  stories: "auto_stories",
+  testimonials: "format_quote",
+  partners: "handshake",
+  celebrities: "star",
+  gallery: "photo_library",
+  team: "group",
+  documents: "description",
+  cardsGrid: "grid_view",
+  richText: "article",
+  founder: "person",
+  cta: "campaign",
+  donation: "volunteer_activism",
+  contactInfo: "contact_page",
+  form: "mail",
+  detailHero: "web_asset",
+  detailIntro: "article",
+  detailStats: "bar_chart",
+};
+
+export const PAGE_ICONS = {
+  "/": "home",
+  "/about": "info",
+  "/programs": "diversity_3",
+  "/gallery": "photo_library",
+  "/donate": "favorite",
+  "/volunteer": "handshake",
+  "/contact": "mail",
+};
+
+export const PAGE_GROUP_LABELS = {
+  "/": "Home Page",
+  "/about": "About Us",
+  "/programs": "Programs",
+  "/gallery": "Gallery",
+  "/donate": "Donate",
+  "/volunteer": "Get Involved",
+  "/contact": "Contact",
+  "/about/management-team": "Management Team",
+  "/about/legal-documents": "Legal Documents",
+  "/appeals/medical": "Medical Appeals",
+};
+
 /* -------------------------------------------------------------------------- */
 /* Small helpers for dotted settings paths                                   */
 /* -------------------------------------------------------------------------- */

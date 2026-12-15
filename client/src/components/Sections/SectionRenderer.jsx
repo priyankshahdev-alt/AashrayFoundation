@@ -897,7 +897,11 @@ export default function SectionRenderer({ sections, siteSettings = {} }) {
           console.warn(`[cms] no renderer for section type "${section.type}"`);
           return null;
         }
-        return <Component key={section.id} section={section} siteSettings={siteSettings} />;
+        return (
+          <div key={section.id} data-section-id={section.id} style={{ scrollMarginTop: 90 }}>
+            <Component section={section} siteSettings={siteSettings} />
+          </div>
+        );
       })}
     </>
   );

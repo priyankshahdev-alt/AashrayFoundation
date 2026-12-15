@@ -15,7 +15,6 @@
     "media:apply-db": "node --env-file=.env.local server/db/apply-cloudinary-manifest.mjs",
     "media:apply-code": "node --env-file=.env.local server/db/apply-cloudinary-code.mjs",
     "smoke:render": "node scripts/smoke-render.mjs",
-    "smoke:admin": "node scripts/smoke-admin.mjs",
     "check:deploy": "node scripts/check-deploy.mjs",
     "test:e2e": "node --env-file=.env.local scripts/e2e-admin.mjs"
   },
@@ -31,8 +30,11 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.0",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.35",
     "puppeteer-core": "^26.1.0",
     "sharp": "^0.35.6",
+    "tailwindcss": "^3.4.19",
     "vite": "^5.0.0"
   }
 }

@@ -66,6 +66,6 @@ the server.
 Data model, API reference, upload flow and deployment notes:
 [`ADMIN-SETUP.md`](./ADMIN-SETUP.md).
 
-Status: **phases 1–3 complete** — the database, object storage, API, admin
-panel and CMS-driven public site are all in place. Every page (plus navbar and
-footer) reads from Neon, and `/admin` edits it live.
+Status: **complete** — Neon database, Cloudinary images, API, redesigned
+Content Studio admin (version history, live preview, activity feed) and the
+CMS-driven public site are all in place. Admin: `ashray@admin.com` / `ashray123`.

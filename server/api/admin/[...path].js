@@ -202,6 +202,55 @@ async function bumpVersion(sql) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Version history + activity                                                 */
+/* -------------------------------------------------------------------------- */
+
+async function recordSectionVersion(sql, sectionId, adminId, label) {
+  const [section] = await sql`select * from sections where id = ${sectionId}`;
+  if (!section) return null;
+  const items = await sql`
+    select * from section_items where section_id = ${sectionId}
+    order by sort_order, created_at
+  `;
+  const [row] = await sql`
+    select coalesce(max(version), 0)::int as max
+    from section_versions where section_id = ${sectionId}
+  `;
+  const version = (row?.max || 0) + 1;
+  const [created] = await sql`
+    insert into section_versions (section_id, version, snapshot, label, created_by)
+    values (${sectionId}, ${version}, ${JSON.stringify({ section, items })}::jsonb,
+            ${label ?? null}, ${adminId ?? null})
+    returning id, version
+  `;
+  return created;
+}
+
+function activityRows(sql, limit) {
+  return sql`
+    select a.id, a.action, a.entity, a.entity_id, a.created_at,
+           u.email as admin_email,
+           coalesce(sec.heading, sec.type, pg.name, m.title, si.data->>'title') as label,
+           coalesce(p.name, p2.name, pg.name) as page_name,
+           coalesce(p.id, p2.id, pg.id) as page_id,
+           coalesce(sec.id, s2.id) as section_id,
+           (select max(v.version) from section_versions v
+             where v.section_id = coalesce(sec.id, s2.id)) as version
+    from audit_log a
+    left join admin_users u on u.id = a.admin_id
+    left join sections sec on a.entity = 'section' and sec.id::text = a.entity_id
+    left join pages p on p.id = sec.page_id
+    left join section_items si on a.entity = 'item' and si.id::text = a.entity_id
+    left join sections s2 on s2.id = si.section_id
+    left join pages p2 on p2.id = s2.page_id
+    left join pages pg on a.entity = 'page' and pg.id::text = a.entity_id
+    left join media m on a.entity = 'media' and m.id::text = a.entity_id
+    order by a.created_at desc
+    limit ${limit}
+  `;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Auth routes                                                                */
 /* -------------------------------------------------------------------------- */
 
@@ -280,6 +329,111 @@ export default handle(async (req, res) => {
     case "GET bootstrap":
       return sendJson(res, 200, await getBootstrap(), { "Cache-Control": "no-store" });
 
+    case "GET overview": {
+      const [pages, sections, statsRows, recent] = await Promise.all([
+        sql`
+          select p.id, p.path, p.name, p.nav_label, p.is_published, p.sort_order
+          from pages p order by p.sort_order, p.name
+        `,
+        sql`
+          select s.id, s.page_id, s.type, s.heading, s.sort_order, s.is_visible
+          from sections s order by s.sort_order, s.created_at
+        `,
+        sql`
+          select
+            (select count(*) from sections where is_visible = true)::int as published_sections,
+            (select count(*) from sections)::int as total_sections,
+            (select count(*) from media)::int as media_count,
+            (select updated_at from content_meta where key = 'version') as last_published
+        `,
+        activityRows(sql, 5),
+      ]);
+
+      const grouped = pages.map((page) => ({
+        ...page,
+        sections: sections.filter((section) => section.page_id === page.id),
+      }));
+
+      return sendJson(
+        res,
+        200,
+        { stats: statsRows[0], pages: grouped, recent },
+        { "Cache-Control": "no-store" },
+      );
+    }
+
+    case "GET activity": {
+      const limit = Math.min(Number(req.query?.limit) || 60, 200);
+      const rows = await activityRows(sql, limit);
+      return sendJson(res, 200, { activity: rows }, { "Cache-Control": "no-store" });
+    }
+
+    case "GET versions": {
+      const sectionId = String(req.query?.section_id || "");
+      if (!UUID.safeParse(sectionId).success) throw new HttpError(422, "Valid section_id is required");
+      const rows = await sql`
+        select v.id, v.section_id, v.version, v.label, v.created_at,
+               u.email as created_by_email
+        from section_versions v
+        left join admin_users u on u.id = v.created_by
+        where v.section_id = ${sectionId}
+        order by v.version desc
+        limit 30
+      `;
+      return sendJson(res, 200, { versions: rows }, { "Cache-Control": "no-store" });
+    }
+
+    case "POST versions/restore": {
+      if (!UUID.safeParse(body.id).success) throw new HttpError(422, "Valid id is required");
+      const [version] = await sql`select * from section_versions where id = ${body.id}`;
+      if (!version) throw new HttpError(404, "Version not found");
+
+      const snapshot = version.snapshot || {};
+      const section = snapshot.section || {};
+      const items = Array.isArray(snapshot.items) ? snapshot.items : [];
+
+      const [updated] = await sql`
+        update sections set
+          type = coalesce(${section.type ?? null}, type),
+          anchor = ${section.anchor ?? null},
+          eyebrow = ${section.eyebrow ?? null},
+          heading = ${section.heading ?? null},
+          subheading = ${section.subheading ?? null},
+          body = ${section.body ?? null},
+          image_id = ${section.image_id ?? null},
+          mobile_image_id = ${section.mobile_image_id ?? null},
+          image_alt = ${section.image_alt ?? null},
+          is_visible = coalesce(${section.is_visible ?? null}, is_visible),
+          settings = ${JSON.stringify(section.settings ?? {})}::jsonb
+        where id = ${version.section_id}
+        returning id, page_id
+      `;
+      if (!updated) throw new HttpError(404, "Section no longer exists");
+
+      await sql`delete from section_items where section_id = ${version.section_id}`;
+      for (const item of items) {
+        await sql`
+          insert into section_items (id, section_id, data, image_id, mobile_image_id,
+            sort_order, is_visible)
+          values (${item.id}, ${version.section_id}, ${JSON.stringify(item.data ?? {})}::jsonb,
+            ${item.image_id ?? null}, ${item.mobile_image_id ?? null},
+            ${item.sort_order ?? 0}, ${item.is_visible ?? true})
+        `;
+      }
+
+      await recordSectionVersion(sql, version.section_id, session.sub, `Restored v${version.version}`);
+      await writeAudit(sql, {
+        adminId: session.sub,
+        action: "restore",
+        entity: "section",
+        entityId: version.section_id,
+        diff: { version: version.version },
+      });
+      await bumpVersion(sql);
+
+      return sendJson(res, 200, { ok: true, section_id: version.section_id, page_id: updated.page_id });
+    }
+
     /* -- pages ------------------------------------------------------------ */
     case "GET pages":
       return sendJson(res, 200, { pages: await listAdminPages() });
@@ -345,6 +499,7 @@ export default handle(async (req, res) => {
         returning *
       `;
       await writeAudit(sql, { adminId: session.sub, action: "create", entity: "section", entityId: row.id });
+      await recordSectionVersion(sql, row.id, session.sub, "Created");
       await bumpVersion(sql);
       return sendJson(res, 201, { section: { ...row, items: [] } });
     }
@@ -356,6 +511,7 @@ export default handle(async (req, res) => {
       const rows = await sql.query(update.text, update.values);
       if (!rows.length) throw new HttpError(404, "Section not found");
       await writeAudit(sql, { adminId: session.sub, action: "update", entity: "section", entityId: body.id, diff: body });
+      await recordSectionVersion(sql, body.id, session.sub, "Section updated");
       await bumpVersion(sql);
       return sendJson(res, 200, { section: rows[0] });
     }
@@ -404,6 +560,7 @@ export default handle(async (req, res) => {
         `;
       }
       await bumpVersion(sql);
+      await recordSectionVersion(sql, copy.id, session.sub, "Duplicated");
       return sendJson(res, 201, { section: copy });
     }
 
@@ -420,6 +577,7 @@ export default handle(async (req, res) => {
         returning *
       `;
       await writeAudit(sql, { adminId: session.sub, action: "create", entity: "item", entityId: row.id });
+      await recordSectionVersion(sql, input.section_id, session.sub, "Item added");
       await bumpVersion(sql);
       return sendJson(res, 201, { item: row });
     }
@@ -431,6 +589,7 @@ export default handle(async (req, res) => {
       const rows = await sql.query(update.text, update.values);
       if (!rows.length) throw new HttpError(404, "Item not found");
       await writeAudit(sql, { adminId: session.sub, action: "update", entity: "item", entityId: body.id, diff: body });
+      await recordSectionVersion(sql, rows[0].section_id, session.sub, "Item updated");
       await bumpVersion(sql);
       return sendJson(res, 200, { item: rows[0] });
     }
@@ -438,9 +597,10 @@ export default handle(async (req, res) => {
     case "DELETE items": {
       const id = String(req.query?.id || "");
       if (!UUID.safeParse(id).success) throw new HttpError(422, "Valid id is required");
-      const rows = await sql`delete from section_items where id = ${id} returning id`;
+      const rows = await sql`delete from section_items where id = ${id} returning id, section_id`;
       if (!rows.length) throw new HttpError(404, "Item not found");
       await writeAudit(sql, { adminId: session.sub, action: "delete", entity: "item", entityId: id });
+      await recordSectionVersion(sql, rows[0].section_id, session.sub, "Item removed");
       await bumpVersion(sql);
       return sendJson(res, 200, { deleted: id });
     }
@@ -451,6 +611,8 @@ export default handle(async (req, res) => {
         (id, index) => sql`update section_items set sort_order = ${index} where id = ${id}`,
       );
       await sql.transaction(queries);
+      const [first] = await sql`select section_id from section_items where id = ${input.ids[0]}`;
+      if (first) await recordSectionVersion(sql, first.section_id, session.sub, "Items reordered");
       await bumpVersion(sql);
       return sendJson(res, 200, { ok: true });
     }
@@ -468,6 +630,7 @@ export default handle(async (req, res) => {
         returning *
       `;
       await bumpVersion(sql);
+      await recordSectionVersion(sql, source.section_id, session.sub, "Item duplicated");
       return sendJson(res, 201, { item: copy });
     }
 
@@ -700,7 +863,7 @@ export default handle(async (req, res) => {
       const input = parse(
         z.object({
           email: z.string().email(),
-          password: z.string().min(10).max(200),
+          password: z.string().min(8).max(200),
           name: z.string().max(200).nullish(),
         }),
         body,

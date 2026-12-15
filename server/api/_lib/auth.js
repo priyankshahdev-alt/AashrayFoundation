@@ -23,8 +23,8 @@ function key() {
 /* -------------------------------------------------------------------------- */
 
 export async function hashPassword(password) {
-  if (typeof password !== "string" || password.length < 10) {
-    throw new Error("Password must be at least 10 characters");
+  if (typeof password !== "string" || password.length < 8) {
+    throw new Error("Password must be at least 8 characters");
   }
   const salt = randomBytes(16);
   const derived = await scrypt(password, salt, 64, SCRYPT);

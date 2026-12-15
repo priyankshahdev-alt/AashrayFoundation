@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { adminGetSettings, adminSaveSettings } from "../lib/api";
 import MediaPicker from "./MediaPicker";
 import { getPath, setPath } from "./blocks";
+import { Icon, Skeleton, toast } from "./ui";
 
 const ORDER = ["org", "socials", "donation", "seo", "footer", "nav"];
 
@@ -12,6 +13,15 @@ const LABELS = {
   seo: "Search & sharing",
   footer: "Footer",
   nav: "Menu navigation",
+};
+
+const DESCRIPTIONS = {
+  org: "Name, contact details and bank information shown across the website.",
+  socials: "Links used in the footer social icons.",
+  donation: "UPI ID, QR image and the preset amount buttons.",
+  seo: "Default title, description and sharing image for search and social.",
+  footer: "Brand line, registration number, copyright and footer link columns.",
+  nav: "Top navigation menu with dropdown links.",
 };
 
 const SCHEMAS = {
@@ -53,21 +63,25 @@ const SCHEMAS = {
 
 function LinkRow({ link, onChange, onRemove, showRemove }) {
   return (
-    <div className="admin-link-row">
+    <div className="mb-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
       <input
-        className="admin-input"
+        className="s-input"
         placeholder="Label"
         value={link.label || ""}
         onChange={(event) => onChange({ ...link, label: event.target.value })}
       />
       <input
-        className="admin-input"
+        className="s-input"
         placeholder="/page-address"
         value={link.path || ""}
         onChange={(event) => onChange({ ...link, path: event.target.value })}
       />
       {showRemove ? (
-        <button className="admin-btn admin-btn--sm admin-btn--danger" type="button" onClick={onRemove}>
+        <button
+          type="button"
+          className="s-btn s-btn-sm s-btn-danger"
+          onClick={onRemove}
+        >
           Remove
         </button>
       ) : null}
@@ -83,9 +97,9 @@ function NavEditor({ links, onChange }) {
   }
 
   return (
-    <div className="admin-repeater">
+    <div className="space-y-3">
       {list.map((link, index) => (
-        <div className="admin-repeater-row" key={index}>
+        <div key={index} className="rounded-[16px] border border-line bg-paper/50 p-3.5">
           <LinkRow
             link={link}
             showRemove
@@ -94,7 +108,7 @@ function NavEditor({ links, onChange }) {
           />
 
           {Array.isArray(link.children) && link.children.length ? (
-            <div className="admin-link-children">
+            <div className="mb-2 ml-3 border-l-2 border-line pl-3">
               {link.children.map((child, childIndex) => (
                 <LinkRow
                   key={childIndex}
@@ -118,8 +132,8 @@ function NavEditor({ links, onChange }) {
           ) : null}
 
           <button
-            className="admin-btn admin-btn--ghost admin-btn--sm"
             type="button"
+            className="s-btn s-btn-sm s-btn-ghost"
             onClick={() =>
               update(index, {
                 ...link,
@@ -127,16 +141,18 @@ function NavEditor({ links, onChange }) {
               })
             }
           >
-            + Add dropdown link
+            <Icon name="add" style={{ fontSize: 16 }} />
+            Add dropdown link
           </button>
         </div>
       ))}
       <button
-        className="admin-btn admin-btn--sm"
         type="button"
+        className="flex w-full items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-lineStrong bg-white px-4 py-3 text-[12.5px] font-semibold text-ink hover:border-indigo hover:text-indigo"
         onClick={() => onChange([...list, { label: "", path: "" }])}
       >
-        + Add menu link
+        <Icon name="add" style={{ fontSize: 18 }} />
+        Add menu link
       </button>
     </div>
   );
@@ -150,17 +166,15 @@ function ColumnsEditor({ columns, onChange }) {
   }
 
   return (
-    <div className="admin-repeater">
+    <div className="space-y-3">
       {list.map((column, index) => (
-        <div className="admin-repeater-row" key={index}>
-          <div className="admin-field">
-            <label>Column title</label>
-            <input
-              className="admin-input"
-              value={column.title || ""}
-              onChange={(event) => update(index, { ...column, title: event.target.value })}
-            />
-          </div>
+        <div key={index} className="rounded-[16px] border border-line bg-paper/50 p-3.5">
+          <label className="s-label">Column title</label>
+          <input
+            className="s-input mb-3"
+            value={column.title || ""}
+            onChange={(event) => update(index, { ...column, title: event.target.value })}
+          />
 
           {(column.links || []).map((link, linkIndex) => (
             <LinkRow
@@ -182,10 +196,10 @@ function ColumnsEditor({ columns, onChange }) {
             />
           ))}
 
-          <div className="admin-row">
+          <div className="flex flex-wrap gap-1">
             <button
-              className="admin-btn admin-btn--ghost admin-btn--sm"
               type="button"
+              className="s-btn s-btn-sm s-btn-ghost"
               onClick={() =>
                 update(index, {
                   ...column,
@@ -193,11 +207,12 @@ function ColumnsEditor({ columns, onChange }) {
                 })
               }
             >
-              + Add link
+              <Icon name="add" style={{ fontSize: 16 }} />
+              Add link
             </button>
             <button
-              className="admin-btn admin-btn--ghost admin-btn--sm admin-btn--danger"
               type="button"
+              className="s-btn s-btn-sm s-btn-ghost text-danger hover:text-danger"
               onClick={() => onChange(list.filter((_, i) => i !== index))}
             >
               Remove column
@@ -206,11 +221,12 @@ function ColumnsEditor({ columns, onChange }) {
         </div>
       ))}
       <button
-        className="admin-btn admin-btn--sm"
         type="button"
+        className="flex w-full items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-lineStrong bg-white px-4 py-3 text-[12.5px] font-semibold text-ink hover:border-indigo hover:text-indigo"
         onClick={() => onChange([...list, { title: "New column", links: [] }])}
       >
-        + Add footer column
+        <Icon name="add" style={{ fontSize: 18 }} />
+        Add footer column
       </button>
     </div>
   );
@@ -223,8 +239,8 @@ export default function Settings() {
   const [jsonText, setJsonText] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [savedKey, setSavedKey] = useState("");
   const [picker, setPicker] = useState(null);
+  const [saving, setSaving] = useState("");
 
   useEffect(() => {
     adminGetSettings()
@@ -249,175 +265,230 @@ export default function Settings() {
 
   async function save(key) {
     setError("");
-    setSavedKey("");
     let value = values[key];
 
     if (advanced[key]) {
       try {
         value = JSON.parse(jsonText[key]);
       } catch {
-        setError(`${LABELS[key] || key}: the advanced JSON is not valid.`);
+        toast(`${LABELS[key] || key}: the advanced JSON is not valid.`, "error");
         return;
       }
     }
 
     const item = items.find((entry) => entry.key === key);
+    setSaving(key);
     try {
       await adminSaveSettings([{ key, value, is_public: item?.is_public }]);
       setValues((current) => ({ ...current, [key]: value }));
       setJsonText((current) => ({ ...current, [key]: JSON.stringify(value, null, 2) }));
-      setSavedKey(key);
+      toast(`${LABELS[key] || key} saved`);
     } catch (err) {
       setError(err.message);
+      toast(err.message || "Could not save", "error");
+    } finally {
+      setSaving("");
     }
   }
 
-  if (loading) return <div className="admin-loading">Loading settings…</div>;
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <Skeleton className="h-16 w-80" />
+        <Skeleton className="h-[260px]" />
+        <Skeleton className="h-[220px]" />
+      </div>
+    );
+  }
 
   return (
-    <>
-      {error ? <div className="admin-error">{error}</div> : null}
-      {savedKey ? <div className="admin-success">Saved {LABELS[savedKey] || savedKey}.</div> : null}
+    <div>
+      <p className="s-eyebrow">Brand &amp; Global</p>
+      <h1 className="s-title mt-2 text-[30px] sm:text-[36px]">Brand &amp; Global</h1>
+      <p className="s-help mt-2 max-w-[600px] text-[13px]">
+        Logo, contact details, donation settings, social links and menu navigation used across
+        the whole website.
+      </p>
 
-      {ORDER.map((key) => {
-        const item = items.find((entry) => entry.key === key);
-        if (!item) return null;
-        const schema = SCHEMAS[key] || [];
+      {error ? (
+        <div className="mt-5 rounded-[14px] border border-dangerLine bg-dangerBg px-4 py-3 text-[12.5px] text-danger">
+          {error}
+        </div>
+      ) : null}
 
-        return (
-          <div className="admin-card" key={key}>
-            <div className="admin-section-head">
-              <div>
-                <h2>{LABELS[key]}</h2>
-                <span className="admin-muted">{item.is_public ? "Visible on the website" : "Private"}</span>
+      <div className="mt-7 space-y-5">
+        {ORDER.map((key) => {
+          const item = items.find((entry) => entry.key === key);
+          if (!item) return null;
+          const schema = SCHEMAS[key] || [];
+
+          return (
+            <section key={key} className="s-card p-5 sm:p-7">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="s-title text-[21px]">{LABELS[key]}</h2>
+                  <p className="s-help mt-1">{DESCRIPTIONS[key]}</p>
+                </div>
+                <button
+                  type="button"
+                  className="s-btn s-btn-primary"
+                  onClick={() => save(key)}
+                  disabled={saving === key}
+                >
+                  {saving === key ? "Saving…" : "Save"}
+                </button>
               </div>
-              <button className="admin-btn admin-btn--primary" type="button" onClick={() => save(key)}>
-                Save
-              </button>
-            </div>
 
-            {advanced[key] ? (
-              <div className="admin-field">
-                <label>Advanced settings (JSON)</label>
-                <textarea
-                  className="admin-textarea admin-textarea--code"
-                  value={jsonText[key] || ""}
-                  onChange={(event) => setJsonText({ ...jsonText, [key]: event.target.value })}
-                  spellCheck={false}
-                />
-              </div>
-            ) : (
-              <>
-                {key === "nav" ? (
-                  <NavEditor links={values.nav} onChange={(next) => update("nav", "", next)} />
-                ) : null}
-
-                {schema.map((field) => {
-                  const value = getPath(values[key], field.path) ?? "";
-
-                  if (field.type === "image") {
-                    return (
-                      <div className="admin-field" key={field.path}>
-                        <label>{field.label}</label>
-                        <div className="admin-row">
-                          {value ? <img className="admin-photo-preview" src={value} alt="" /> : null}
-                          <input
-                            className="admin-input"
-                            value={value}
-                            onChange={(event) => update(key, field.path, event.target.value)}
-                          />
-                          <button
-                            className="admin-btn admin-btn--sm"
-                            type="button"
-                            onClick={() => setPicker({ key, path: field.path, value })}
-                          >
-                            Choose
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  if (field.type === "numberList") {
-                    return (
-                      <div className="admin-field" key={field.path}>
-                        <label>{field.label} (comma separated)</label>
-                        <input
-                          className="admin-input"
-                          value={Array.isArray(value) ? value.join(", ") : value}
-                          onChange={(event) =>
-                            update(
-                              key,
-                              field.path,
-                              event.target.value
-                                .split(",")
-                                .map((entry) => Number(entry.trim()))
-                                .filter((entry) => Number.isFinite(entry) && entry > 0),
-                            )
-                          }
-                        />
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div className="admin-field" key={field.path}>
-                      <label>{field.label}</label>
-                      {field.type === "textarea" ? (
-                        <textarea
-                          className="admin-textarea"
-                          value={value}
-                          onChange={(event) => update(key, field.path, event.target.value)}
-                        />
-                      ) : (
-                        <input
-                          className="admin-input"
-                          type={field.type === "number" ? "number" : "text"}
-                          value={value}
-                          onChange={(event) =>
-                            update(
-                              key,
-                              field.path,
-                              field.type === "number" ? Number(event.target.value) : event.target.value,
-                            )
-                          }
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-
-                {key === "footer" ? (
-                  <div className="admin-field">
-                    <label>Footer columns</label>
-                    <ColumnsEditor
-                      columns={getPath(values.footer, "columns")}
-                      onChange={(next) => update("footer", "columns", next)}
+              <div className="mt-5">
+                {advanced[key] ? (
+                  <div>
+                    <label className="s-label">Advanced settings (JSON)</label>
+                    <textarea
+                      className="s-input font-mono text-[12px]"
+                      rows={10}
+                      spellCheck={false}
+                      value={jsonText[key] || ""}
+                      onChange={(event) =>
+                        setJsonText({ ...jsonText, [key]: event.target.value })
+                      }
                     />
                   </div>
-                ) : null}
-              </>
-            )}
+                ) : (
+                  <>
+                    {key === "nav" ? (
+                      <div>
+                        <label className="s-label">Menu links</label>
+                        <NavEditor
+                          links={values.nav}
+                          onChange={(next) => update("nav", "", next)}
+                        />
+                      </div>
+                    ) : null}
 
-            <button
-              className="admin-btn admin-btn--sm"
-              type="button"
-              style={{ marginTop: 14 }}
-              onClick={() => {
-                if (!advanced[key]) {
-                  setJsonText({ ...jsonText, [key]: JSON.stringify(values[key], null, 2) });
-                }
-                setAdvanced({ ...advanced, [key]: !advanced[key] });
-              }}
-            >
-              {advanced[key] ? "Back to the simple form" : "Advanced (JSON)"}
-            </button>
-          </div>
-        );
-      })}
+                    {schema.map((field) => {
+                      const value = getPath(values[key], field.path) ?? "";
+
+                      if (field.type === "image") {
+                        return (
+                          <div key={field.path} className="mb-5">
+                            <label className="s-label">{field.label}</label>
+                            <div className="flex flex-wrap items-center gap-3">
+                              {value ? (
+                                <span className="flex h-[68px] w-[92px] items-center justify-center overflow-hidden rounded-[12px] border border-line bg-soft">
+                                  <img
+                                    src={value}
+                                    alt=""
+                                    className="h-full w-full object-contain"
+                                  />
+                                </span>
+                              ) : null}
+                              <input
+                                className="s-input min-w-[200px] flex-1"
+                                value={value}
+                                onChange={(event) => update(key, field.path, event.target.value)}
+                              />
+                              <button
+                                type="button"
+                                className="s-btn"
+                                onClick={() => setPicker({ key, path: field.path })}
+                              >
+                                <Icon name="photo_library" style={{ fontSize: 16 }} />
+                                Choose
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      if (field.type === "numberList") {
+                        return (
+                          <div key={field.path} className="mb-5">
+                            <label className="s-label">{field.label} (comma separated)</label>
+                            <input
+                              className="s-input"
+                              value={Array.isArray(value) ? value.join(", ") : value}
+                              onChange={(event) =>
+                                update(
+                                  key,
+                                  field.path,
+                                  event.target.value
+                                    .split(",")
+                                    .map((entry) => Number(entry.trim()))
+                                    .filter((entry) => Number.isFinite(entry) && entry > 0),
+                                )
+                              }
+                            />
+                            <p className="s-help mt-1.5">
+                              Example: 500, 1000, 2500, 5000
+                            </p>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div key={field.path} className="mb-5">
+                          <label className="s-label">{field.label}</label>
+                          {field.type === "textarea" ? (
+                            <textarea
+                              className="s-input"
+                              rows={3}
+                              value={value}
+                              onChange={(event) => update(key, field.path, event.target.value)}
+                            />
+                          ) : (
+                            <input
+                              className="s-input"
+                              type={field.type === "number" ? "number" : "text"}
+                              value={value}
+                              onChange={(event) =>
+                                update(
+                                  key,
+                                  field.path,
+                                  field.type === "number"
+                                    ? Number(event.target.value)
+                                    : event.target.value,
+                                )
+                              }
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {key === "footer" ? (
+                      <div>
+                        <label className="s-label">Footer columns</label>
+                        <ColumnsEditor
+                          columns={getPath(values.footer, "columns")}
+                          onChange={(next) => update("footer", "columns", next)}
+                        />
+                      </div>
+                    ) : null}
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  className="s-btn s-btn-sm mt-5"
+                  onClick={() => {
+                    if (!advanced[key]) {
+                      setJsonText({ ...jsonText, [key]: JSON.stringify(values[key], null, 2) });
+                    }
+                    setAdvanced({ ...advanced, [key]: !advanced[key] });
+                  }}
+                >
+                  <Icon name="code" style={{ fontSize: 15 }} />
+                  {advanced[key] ? "Back to the simple form" : "Advanced (JSON)"}
+                </button>
+              </div>
+            </section>
+          );
+        })}
+      </div>
 
       {picker ? (
         <MediaPicker
+          title="Choose an image"
           selectedId={null}
           onSelect={(media) => {
             update(picker.key, picker.path, media.url);
@@ -426,6 +497,6 @@ export default function Settings() {
           onClose={() => setPicker(null)}
         />
       ) : null}
-    </>
+    </div>
   );
 }

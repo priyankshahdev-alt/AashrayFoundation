@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   adminCreateSection,
   adminDeleteSection,
@@ -9,9 +9,14 @@ import {
   adminReorderSections,
   adminUpdatePage,
 } from "../lib/api";
-import SectionEditor from "./SectionEditor";
-import MediaPicker from "./MediaPicker";
-import { SECTION_GROUPS, SECTION_HINT, SECTION_LABEL } from "./blocks";
+import {
+  PAGE_GROUP_LABELS,
+  SECTION_GROUPS,
+  SECTION_HINT,
+  SECTION_ICONS,
+  SECTION_LABEL,
+} from "./blocks";
+import { EmptyState, Icon, Modal, Skeleton, toast } from "./ui";
 
 function sectionImage(section) {
   return (
@@ -26,30 +31,27 @@ function sectionImage(section) {
 function sectionPreview(section) {
   if (section.heading) return section.heading;
   if (section.subheading) return section.subheading;
-  if (section.items?.length) return `${section.items.length} item${section.items.length === 1 ? "" : "s"}`;
+  if (section.items?.length) {
+    return `${section.items.length} item${section.items.length === 1 ? "" : "s"}`;
+  }
   if (section.image_url) return "Photo";
   return "No content yet";
 }
 
 export default function PageEditor() {
-  const { id } = useParams();
+  const { pageId } = useParams();
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [openId, setOpenId] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pageForm, setPageForm] = useState(null);
-  const [picker, setPicker] = useState(null);
-  const [previewKey, setPreviewKey] = useState(0);
-  const [previewMode, setPreviewMode] = useState("desktop");
-  const [showPreview, setShowPreview] = useState(false);
-  const resolveRef = useRef(null);
 
   function load() {
     setLoading(true);
-    adminGetPage({ id })
+    adminGetPage({ id: pageId })
       .then((payload) => {
         setData(payload);
         setPageForm({
@@ -60,7 +62,6 @@ export default function PageEditor() {
           seo_description: payload.page.seo_description || "",
           is_published: payload.page.is_published,
         });
-        setPreviewKey((value) => value + 1);
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -69,20 +70,7 @@ export default function PageEditor() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  function pickImage(currentId) {
-    return new Promise((resolve) => {
-      resolveRef.current = resolve;
-      setPicker({ currentId });
-    });
-  }
-
-  function closePicker(media) {
-    if (resolveRef.current) resolveRef.current(media || null);
-    resolveRef.current = null;
-    setPicker(null);
-  }
+  }, [pageId]);
 
   async function addSection(type) {
     setBusy(true);
@@ -93,10 +81,10 @@ export default function PageEditor() {
         settings: {},
       });
       setShowAdd(false);
-      setOpenId(section.id);
-      load();
+      toast(`${SECTION_LABEL(type)} added`);
+      navigate(`/admin/pages/${pageId}/sections/${section.id}`);
     } catch (err) {
-      setError(err.message);
+      toast(err.message || "Could not add section", "error");
     } finally {
       setBusy(false);
     }
@@ -107,27 +95,28 @@ export default function PageEditor() {
       await adminPatchSection({ id: section.id, is_visible: !section.is_visible });
       load();
     } catch (err) {
-      setError(err.message);
+      toast(err.message || "Could not update", "error");
     }
   }
 
-  async function deleteSection(section) {
-    if (!window.confirm(`Remove the "${SECTION_LABEL(section.type)}" block?`)) return;
+  async function removeSection(section) {
+    if (!window.confirm(`Remove the "${SECTION_LABEL(section.type)}" section?`)) return;
     try {
       await adminDeleteSection(section.id);
-      if (openId === section.id) setOpenId(null);
+      toast("Section removed");
       load();
     } catch (err) {
-      setError(err.message);
+      toast(err.message || "Could not remove", "error");
     }
   }
 
   async function duplicateSection(section) {
     try {
       await adminDuplicateSection(section.id);
+      toast("Section duplicated");
       load();
     } catch (err) {
-      setError(err.message);
+      toast(err.message || "Could not duplicate", "error");
     }
   }
 
@@ -140,268 +129,304 @@ export default function PageEditor() {
     try {
       await adminReorderSections(next.map((section) => section.id));
     } catch (err) {
-      setError(err.message);
+      toast(err.message || "Could not reorder", "error");
       load();
     }
   }
 
   async function savePageSettings(event) {
     event.preventDefault();
-    setError("");
     try {
       await adminUpdatePage({ id: data.page.id, ...pageForm });
-      load();
       setShowSettings(false);
+      toast("Page settings saved");
+      load();
     } catch (err) {
-      setError(err.message);
+      toast(err.message || "Could not save", "error");
     }
   }
 
-  if (loading && !data) return <div className="admin-loading">Loading page…</div>;
-  if (!data) return <div className="admin-error">{error || "Page not found"}</div>;
+  if (loading && !data) {
+    return (
+      <div className="space-y-5">
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-[420px]" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="rounded-[16px] border border-dangerLine bg-dangerBg px-4 py-3 text-[13px] text-danger">
+        {error || "Page not found"}
+      </div>
+    );
+  }
+
+  const page = data.page;
+  const pageLabel = PAGE_GROUP_LABELS[page.path] || page.name;
 
   return (
-    <div className="admin-edit-layout">
-      <div className="admin-edit-main">
-      <div className="admin-page-head">
+    <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1>{data.page.name}</h1>
-          <p className="admin-muted">
-            {data.page.is_published ? "Live on the website" : "Hidden from the website"} · {data.sections.length} blocks
+          <p className="s-eyebrow">Page</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <h1 className="s-title text-[28px] sm:text-[34px]">{pageLabel}</h1>
+            {page.is_published ? (
+              <span className="s-pill s-pill-ok">
+                <span className="h-1.5 w-1.5 rounded-full bg-successDot" />
+                Published
+              </span>
+            ) : (
+              <span className="s-pill s-pill-warn">Hidden</span>
+            )}
+          </div>
+          <p className="s-help mt-2">
+            {data.sections.length} sections · <code className="text-[11px]">{page.path}</code>
           </p>
         </div>
-        <div className="admin-row">
-          <a className="admin-btn" href={data.page.path} target="_blank" rel="noreferrer">
-            View page ↗
-          </a>
-          <button className="admin-btn admin-preview-toggle" type="button" onClick={() => setShowPreview((value) => !value)}>
-            {showPreview ? "Hide preview" : "Preview"}
-          </button>
-          <button className="admin-btn" type="button" onClick={() => setShowSettings((value) => !value)}>
+
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Link to="/admin" className="s-btn">
+            <Icon name="arrow_back" style={{ fontSize: 16 }} />
+            Dashboard
+          </Link>
+          <button type="button" className="s-btn" onClick={() => setShowSettings(true)}>
+            <Icon name="settings" style={{ fontSize: 16 }} />
             Page settings
           </button>
+          <a href={page.path} target="_blank" rel="noreferrer" className="s-btn">
+            <Icon name="open_in_new" style={{ fontSize: 16 }} />
+            View page
+          </a>
         </div>
       </div>
 
-      <p className="admin-tip">
-        Click <strong>Edit</strong> on a block, change the text or photo, then press <strong>Save changes</strong>.
-        The website updates immediately.
-      </p>
-
-      {error ? <div className="admin-error">{error}</div> : null}
-
-      {showSettings && pageForm ? (
-        <form className="admin-card" onSubmit={savePageSettings} style={{ marginBottom: 16 }}>
-          <div className="admin-section-head">
-            <h2>Page settings</h2>
+      <div className="mt-7 s-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="s-title text-[20px]">Sections</h2>
+            <p className="s-help mt-1">Open a section to edit its text, photos and order.</p>
           </div>
-          <div className="admin-two-col">
-            <div className="admin-field">
-              <label>Page name</label>
-              <input
-                className="admin-input"
-                value={pageForm.name}
-                onChange={(event) => setPageForm({ ...pageForm, name: event.target.value })}
-              />
-            </div>
-            <div className="admin-field">
-              <label>Menu label</label>
-              <input
-                className="admin-input"
-                value={pageForm.nav_label}
-                onChange={(event) => setPageForm({ ...pageForm, nav_label: event.target.value })}
-              />
-            </div>
-          </div>
-          <div className="admin-field">
-            <label>Browser title (SEO)</label>
-            <input
-              className="admin-input"
-              value={pageForm.seo_title}
-              onChange={(event) => setPageForm({ ...pageForm, seo_title: event.target.value })}
-            />
-          </div>
-          <div className="admin-field">
-            <label>Search description (SEO)</label>
-            <textarea
-              className="admin-textarea"
-              value={pageForm.seo_description}
-              onChange={(event) => setPageForm({ ...pageForm, seo_description: event.target.value })}
-            />
-          </div>
-          <label className="admin-row admin-check" style={{ marginBottom: 14 }}>
-            <input
-              type="checkbox"
-              checked={pageForm.is_published}
-              onChange={(event) => setPageForm({ ...pageForm, is_published: event.target.checked })}
-            />
-            Show this page on the website
-          </label>
-          <div className="admin-field">
-            <label>Page address (advanced)</label>
-            <input
-              className="admin-input"
-              value={pageForm.path}
-              onChange={(event) => setPageForm({ ...pageForm, path: event.target.value })}
-            />
-          </div>
-          <button className="admin-btn admin-btn--primary" type="submit">
-            Save page settings
+          <button type="button" className="s-btn s-btn-primary" onClick={() => setShowAdd(true)}>
+            <Icon name="add" style={{ fontSize: 17 }} />
+            Add section
           </button>
-        </form>
-      ) : null}
+        </div>
 
-      <div className="admin-block-list">
-        {data.sections.map((section, index) => (
-          <div className="admin-block" key={section.id}>
-            <div className="admin-block-head">
-              <div className="admin-block-thumb">
+        <div className="mt-5 space-y-2.5">
+          {data.sections.length === 0 ? (
+            <EmptyState
+              icon="view_agenda"
+              title="No sections yet"
+              text="Add the first section to build this page."
+            >
+              <button type="button" className="s-btn s-btn-primary" onClick={() => setShowAdd(true)}>
+                <Icon name="add" style={{ fontSize: 17 }} />
+                Add section
+              </button>
+            </EmptyState>
+          ) : null}
+
+          {data.sections.map((section, index) => (
+            <div
+              key={section.id}
+              className="flex flex-wrap items-center gap-3 rounded-[18px] border border-line bg-paper/50 p-3.5 transition-colors hover:border-lineStrong"
+            >
+              <div className="flex h-[64px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-white">
                 {sectionImage(section) ? (
-                  <img src={sectionImage(section)} alt="" />
+                  <img
+                    src={sectionImage(section)}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
-                  <span>{SECTION_LABEL(section.type).slice(0, 2).toUpperCase()}</span>
+                  <Icon
+                    name={SECTION_ICONS[section.type] || "view_agenda"}
+                    className="text-indigo"
+                    style={{ fontSize: 24 }}
+                  />
                 )}
               </div>
 
-              <div className="admin-block-main">
-                <strong>{SECTION_LABEL(section.type)}</strong>
-                <span>{sectionPreview(section)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13.5px] font-semibold text-ink">
+                  {SECTION_LABEL(section.type)}
+                </p>
+                <p className="truncate text-[11.5px] text-muted">{sectionPreview(section)}</p>
               </div>
 
-              <div className="admin-block-actions">
+              <div className="flex items-center gap-1.5">
                 <button
-                  className={`admin-toggle ${section.is_visible ? "is-on" : ""}`}
                   type="button"
-                  title={section.is_visible ? "Hide block" : "Show block"}
+                  className={`s-pill ${section.is_visible ? "s-pill-ok" : "s-pill-muted"}`}
                   onClick={() => toggleVisible(section)}
+                  title={section.is_visible ? "Hide section" : "Show section"}
                 >
-                  {section.is_visible ? "Shown" : "Hidden"}
-                </button>
-                <button className="admin-btn admin-btn--sm" type="button" onClick={() => moveSection(index, -1)}>
-                  ↑
-                </button>
-                <button className="admin-btn admin-btn--sm" type="button" onClick={() => moveSection(index, 1)}>
-                  ↓
+                  {section.is_visible ? "Live" : "Hidden"}
                 </button>
                 <button
-                  className="admin-btn admin-btn--primary admin-btn--sm"
                   type="button"
-                  onClick={() => setOpenId(openId === section.id ? null : section.id)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-muted hover:text-ink disabled:opacity-30"
+                  onClick={() => moveSection(index, -1)}
+                  disabled={index === 0}
+                  title="Move up"
                 >
-                  {openId === section.id ? "Close" : "Edit"}
+                  <Icon name="arrow_upward" style={{ fontSize: 16 }} />
                 </button>
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-muted hover:text-ink disabled:opacity-30"
+                  onClick={() => moveSection(index, 1)}
+                  disabled={index === data.sections.length - 1}
+                  title="Move down"
+                >
+                  <Icon name="arrow_downward" style={{ fontSize: 16 }} />
+                </button>
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-muted hover:text-ink"
+                  onClick={() => duplicateSection(section)}
+                  title="Duplicate"
+                >
+                  <Icon name="content_copy" style={{ fontSize: 16 }} />
+                </button>
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-muted hover:border-dangerLine hover:text-danger"
+                  onClick={() => removeSection(section)}
+                  title="Remove"
+                >
+                  <Icon name="delete" style={{ fontSize: 16 }} />
+                </button>
+                <Link
+                  to={`/admin/pages/${page.id}/sections/${section.id}`}
+                  className="s-btn s-btn-primary s-btn-sm ml-1"
+                >
+                  Edit
+                  <Icon name="arrow_forward" style={{ fontSize: 15 }} />
+                </Link>
               </div>
             </div>
-
-            {openId === section.id ? (
-              <SectionEditor
-                key={`${section.id}-${section.updated_at}`}
-                section={section}
-                pagePath={data.page.path}
-                onSaved={load}
-                onPickImage={pickImage}
-              />
-            ) : null}
-
-            <div className="admin-block-more">
-              <button className="admin-btn admin-btn--ghost admin-btn--sm" type="button" onClick={() => duplicateSection(section)}>
-                Duplicate block
-              </button>
-              <button
-                className="admin-btn admin-btn--ghost admin-btn--sm admin-btn--danger"
-                type="button"
-                onClick={() => deleteSection(section)}
-              >
-                Remove block
-              </button>
-            </div>
-          </div>
-        ))}
-
-        {data.sections.length === 0 ? (
-          <p className="admin-muted">This page has no blocks yet. Add one below.</p>
-        ) : null}
-      </div>
-
-      <button className="admin-add-block" type="button" onClick={() => setShowAdd(true)}>
-        + Add a block to this page
-      </button>
-      </div>
-
-      <aside className={`admin-preview ${showPreview ? "is-open" : ""}`}>
-        <div className="admin-preview-head">
-          <div>
-            <strong>Live preview</strong>
-            <span className="admin-muted">Refreshes after you save</span>
-          </div>
-          <div className="admin-row">
-            <button
-              className={`admin-btn admin-btn--sm ${previewMode === "desktop" ? "admin-btn--primary" : ""}`}
-              type="button"
-              onClick={() => setPreviewMode("desktop")}
-            >
-              Desktop
-            </button>
-            <button
-              className={`admin-btn admin-btn--sm ${previewMode === "mobile" ? "admin-btn--primary" : ""}`}
-              type="button"
-              onClick={() => setPreviewMode("mobile")}
-            >
-              Mobile
-            </button>
-            <button className="admin-btn admin-btn--sm" type="button" onClick={() => setPreviewKey((value) => value + 1)}>
-              Refresh
-            </button>
-          </div>
+          ))}
         </div>
-        <div className={`admin-preview-frame is-${previewMode}`}>
-          <iframe key={previewKey} src={`${data.page.path}?preview=${previewKey}`} title="Live preview" />
-        </div>
-        <a className="admin-preview-link" href={data.page.path} target="_blank" rel="noreferrer">
-          Open in a new tab ↗
-        </a>
-      </aside>
+      </div>
 
       {showAdd ? (
-        <div className="admin-modal-backdrop" onClick={() => setShowAdd(false)}>
-          <div className="admin-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="admin-modal-head">
-              <h2>What would you like to add?</h2>
-              <button className="admin-btn admin-btn--sm" type="button" onClick={() => setShowAdd(false)}>
-                Close
-              </button>
-            </div>
-            <div className="admin-modal-body">
-              {SECTION_GROUPS.map((group) => (
-                <div key={group.title} style={{ marginBottom: 22 }}>
-                  <h3 className="admin-picker-title">{group.title}</h3>
-                  <div className="admin-picker-grid">
-                    {group.types.map((type) => (
-                      <button
-                        key={type}
-                        className="admin-picker-item"
-                        type="button"
-                        disabled={busy}
-                        onClick={() => addSection(type)}
-                      >
-                        <strong>{SECTION_LABEL(type)}</strong>
-                        <span>{SECTION_HINT(type)}</span>
-                      </button>
-                    ))}
-                  </div>
+        <Modal
+          title="Add a section"
+          subtitle={`Choose what you want to add to ${pageLabel}.`}
+          onClose={() => setShowAdd(false)}
+          width={760}
+        >
+          <div className="space-y-5">
+            {SECTION_GROUPS.map((group) => (
+              <div key={group.title}>
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                  {group.title}
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {group.types.map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => addSection(type)}
+                      className="rounded-[16px] border border-line bg-white p-3.5 text-left transition-colors hover:border-indigo hover:bg-wash"
+                    >
+                      <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+                        <Icon
+                          name={SECTION_ICONS[type] || "view_agenda"}
+                          className="text-indigo"
+                          style={{ fontSize: 18 }}
+                        />
+                        {SECTION_LABEL(type)}
+                      </span>
+                      <span className="s-help mt-1 block">{SECTION_HINT(type)}</span>
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
-        </div>
+        </Modal>
       ) : null}
 
-      {picker ? (
-        <MediaPicker
-          selectedId={picker.currentId}
-          onSelect={(media) => closePicker(media)}
-          onClose={() => closePicker(null)}
-        />
+      {showSettings && pageForm ? (
+        <Modal
+          title="Page settings"
+          subtitle="Name, menu label, search description and visibility."
+          onClose={() => setShowSettings(false)}
+          width={560}
+        >
+          <form onSubmit={savePageSettings}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="s-label">Page name</label>
+                <input
+                  className="s-input"
+                  value={pageForm.name}
+                  onChange={(event) => setPageForm({ ...pageForm, name: event.target.value })}
+                />
+              </div>
+              <div>
+                <label className="s-label">Menu label</label>
+                <input
+                  className="s-input"
+                  value={pageForm.nav_label}
+                  onChange={(event) => setPageForm({ ...pageForm, nav_label: event.target.value })}
+                />
+              </div>
+            </div>
+            <div className="mt-4">
+              <label className="s-label">Browser title (SEO)</label>
+              <input
+                className="s-input"
+                value={pageForm.seo_title}
+                onChange={(event) => setPageForm({ ...pageForm, seo_title: event.target.value })}
+              />
+            </div>
+            <div className="mt-4">
+              <label className="s-label">Search description (SEO)</label>
+              <textarea
+                className="s-input"
+                rows={3}
+                value={pageForm.seo_description}
+                onChange={(event) =>
+                  setPageForm({ ...pageForm, seo_description: event.target.value })
+                }
+              />
+            </div>
+            <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-[13px] text-textmid">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[#2e2c8a]"
+                checked={pageForm.is_published}
+                onChange={(event) =>
+                  setPageForm({ ...pageForm, is_published: event.target.checked })
+                }
+              />
+              Show this page on the website
+            </label>
+            <div className="mt-4">
+              <label className="s-label">Page address (advanced)</label>
+              <input
+                className="s-input"
+                value={pageForm.path}
+                onChange={(event) => setPageForm({ ...pageForm, path: event.target.value })}
+              />
+            </div>
+            <div className="mt-6 flex justify-end gap-2.5">
+              <button type="button" className="s-btn" onClick={() => setShowSettings(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="s-btn s-btn-primary">
+                Save settings
+              </button>
+            </div>
+          </form>
+        </Modal>
       ) : null}
     </div>
   );

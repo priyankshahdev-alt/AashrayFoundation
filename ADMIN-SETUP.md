@@ -13,12 +13,12 @@ Browser ──► React (Vite)  ──► /api/content/*   (public reads, cached
                                     └──► Cloudinary     (images, signed uploads)
 ```
 
-## What exists right now (Phase 1)
+## What exists right now
 
 | Piece | Location |
 |---|---|
 | Frontend (Vite + React) | `client/` |
-| Database schema (9 tables) | `server/db/schema.sql` |
+| Database schema (10 tables, incl. `section_versions`) | `server/db/schema.sql` |
 | Seed of the current website content | `server/db/seed-data.js`, `server/db/seed.mjs` |
 | Public content API | `server/api/content/[...path].js` |
 | Admin API (auth, CRUD, media, settings, inbox) | `server/api/admin/[...path].js` |
@@ -78,23 +78,40 @@ Local URLs:
 
 ## Admin panel
 
-Open **http://localhost:5173/admin** and sign in with `ADMIN_EMAIL` /
-`ADMIN_SEED_PASSWORD` from `.env.local`.
+Open **http://localhost:5173/admin** and sign in with:
+
+- **Username:** `ashray@admin.com`
+- **Password:** `ashray123`
+
+These are set in `.env.local` (`ADMIN_EMAIL` / `ADMIN_SEED_PASSWORD`) and stored as
+a hash in `admin_users`. To change them later, edit `.env.local` and run
+`npm run db:seed -- --reset-admin`.
+
+The studio UI is the **Ashray Content Studio** theme (Playfair-free Ashray fonts,
+indigo `#2e2c8a` accent, dark `#141233` sidebar) built with Tailwind, scoped so
+the public website is untouched.
 
 | Screen | What you can do |
 |---|---|
-| Dashboard | Big page cards grouped by Main / Other / Program pages, plus shortcuts to Images, Messages, Site settings and Gallery photos |
-| Page editor | Edit a page with a **live preview** on the right. Blocks have plain names (“Hero section”, “Testimonials”), a photo thumbnail and only the fields that matter. Reorder with ↑ ↓, show/hide, duplicate or remove. No JSON unless you open **Advanced** |
-| Gallery block | Open any “Photo gallery” block to see its photos. **Upload photos** adds several at once (compressed in the browser), then edit captions, reorder or remove |
-| Media library | Upload images/PDFs, search, click **Gallery** to add a photo to an album, open **Details** to rename, replace the file, edit alt text or delete |
-| Site settings | Real forms for organisation details, social links, donation (UPI, QR, amounts), SEO, footer and the menu. JSON is hidden under **Advanced (JSON)** |
-| Form inbox | Read contact/volunteer/partner/newsletter submissions, change status |
+| Dashboard | Stats (published sections, Cloudinary images, last published), recent changes, pages grid, 3-step publishing guide |
+| Sidebar | Grouped links: Dashboard, Activity, Brand & Global, Media library, Form inbox, then every page with its sections |
+| Section editor (`/admin/pages/:pageId/sections/:sectionId`) | Sticky top bar with Published/Unsaved pill, Discard + Save & publish, tailored fields, image dropzone with Replace + progress + alt text, numbered list editor with limits, live preview (Desktop/Tablet/Mobile), **Version history** with Restore confirmation |
+| Page editor (`/admin/pages/:pageId`) | Section list with thumbnails, show/hide, reorder, duplicate, remove, add section picker, page settings modal |
+| Activity (`/admin/activity`) | Full change history with version badges, timestamps and Open links |
+| Media library (`/admin/media`) | Upload, search, add a photo to a gallery album, Details dialog to rename, replace the file, edit alt text or delete |
+| Brand & Global (`/admin/settings`) | Forms for organisation details, social links, donation (UPI/QR/amounts), SEO, footer, footer columns and menu navigation. JSON hidden under Advanced |
+| Form inbox (`/admin/inbox`) | Read contact/volunteer/partner/newsletter submissions and update status |
 
 Changes are written to Postgres immediately and the public site reads them on
 the next load. Every public page falls back to its original static JSX if the
 API is unreachable, so the site never goes blank.
 
+Every section save creates a row in `section_versions` (snapshot of the section
+and its items). Restoring a version replaces the current content and records a
+new version, so nothing is lost.
+
 The admin UI is a separate layout under `/admin/*` (no public navbar/footer).
+Tests: `npm run test:e2e` (real Chrome), `npm run smoke:render`, `npm run smoke:admin`.
 
 ## Data model
 

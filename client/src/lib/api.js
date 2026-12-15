@@ -89,6 +89,17 @@ export const adminMe = (signal) => request("/api/admin/me", { signal });
 
 export const adminBootstrap = (signal) => request("/api/admin/bootstrap", { signal });
 
+export const adminOverview = (signal) => request("/api/admin/overview", { signal });
+
+export const adminActivity = (limit = 60, signal) =>
+  request(`/api/admin/activity?limit=${limit}`, { signal });
+
+export const adminListVersions = (sectionId, signal) =>
+  request(`/api/admin/versions?section_id=${sectionId}`, { signal });
+
+export const adminRestoreVersion = (id) =>
+  request("/api/admin/versions/restore", { method: "POST", body: { id } });
+
 export const adminListPages = (signal) => request("/api/admin/pages", { signal });
 
 export const adminCreatePage = (payload) =>
@@ -202,7 +213,35 @@ async function compressImage(file, { maxDimension = 2000, quality = 0.85 } = {})
  * 3. POST straight to Cloudinary
  * 4. register the asset in Postgres
  */
-export async function uploadToCloudinary(file) {
+function xhrUpload(url, form, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) onProgress(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      let payload = {};
+      try {
+        payload = JSON.parse(xhr.responseText);
+      } catch {
+        payload = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(payload);
+      else {
+        reject(
+          new ApiError(xhr.status, {
+            error: payload?.error?.message || "Cloudinary upload failed",
+          }),
+        );
+      }
+    };
+    xhr.onerror = () => reject(new ApiError(0, { error: "Upload failed (network error)" }));
+    xhr.send(form);
+  });
+}
+
+export async function uploadToCloudinary(file, { onProgress } = {}) {
   const prepared = await compressImage(file);
 
   const sign = await request("/api/admin/media/sign", {
@@ -217,20 +256,17 @@ export async function uploadToCloudinary(file) {
   form.append("signature", sign.signature);
   form.append("folder", sign.folder);
 
-  const response = await fetch(sign.uploadUrl, { method: "POST", body: form });
-  const uploaded = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new ApiError(response.status, {
-      error: uploaded?.error?.message || "Cloudinary upload failed",
-    });
-  }
+  if (onProgress) onProgress(0.02);
+  const uploaded = await xhrUpload(sign.uploadUrl, form, (ratio) => {
+    if (onProgress) onProgress(Math.min(0.95, 0.05 + ratio * 0.9));
+  });
+  if (onProgress) onProgress(1);
 
   return { uploaded, prepared };
 }
 
-export async function uploadMedia(file, { alt, title } = {}) {
-  const { uploaded, prepared } = await uploadToCloudinary(file);
+export async function uploadMedia(file, { alt, title, onProgress } = {}) {
+  const { uploaded, prepared } = await uploadToCloudinary(file, { onProgress });
 
   const { media } = await request("/api/admin/media/complete", {
     method: "POST",

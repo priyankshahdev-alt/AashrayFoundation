@@ -8,6 +8,7 @@ import {
   replaceMediaFile,
   uploadMedia,
 } from "../lib/api";
+import { EmptyState, Icon, Modal, ConfirmModal, Skeleton, toast } from "./ui";
 
 export default function MediaLibrary() {
   const [items, setItems] = useState([]);
@@ -16,9 +17,10 @@ export default function MediaLibrary() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [editing, setEditing] = useState(null);
   const [galleryFor, setGalleryFor] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const fileRef = useRef(null);
 
   function load(search = query) {
@@ -50,8 +52,7 @@ export default function MediaLibrary() {
         ),
       );
       setGalleryFor(null);
-      setNotice(`Added to “${album.heading || album.page_name}”.`);
-      setTimeout(() => setNotice(""), 4000);
+      toast(`Added to “${album.heading || album.page_name}”`);
     } catch (err) {
       setError(err.message);
     }
@@ -65,6 +66,7 @@ export default function MediaLibrary() {
     try {
       const media = await uploadMedia(file, { title: file.name });
       setItems((current) => [media, ...current]);
+      toast("Image uploaded");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -79,6 +81,7 @@ export default function MediaLibrary() {
       const { media } = await adminPatchMedia(editing);
       setItems((current) => current.map((item) => (item.id === media.id ? media : item)));
       setEditing(null);
+      toast("Details saved");
     } catch (err) {
       setError(err.message);
     }
@@ -92,8 +95,7 @@ export default function MediaLibrary() {
       const media = await replaceMediaFile(editing.id, file);
       setItems((current) => current.map((item) => (item.id === media.id ? media : item)));
       setEditing(media);
-      setNotice("Image replaced everywhere it is used.");
-      setTimeout(() => setNotice(""), 4000);
+      toast("Image replaced everywhere it is used");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -102,209 +104,261 @@ export default function MediaLibrary() {
   }
 
   async function deleteEditing() {
-    if (!window.confirm("Delete this image? It will be removed from the website too.")) return;
+    setDeleting(true);
     try {
       await adminDeleteMedia(editing.id);
       setItems((current) => current.filter((item) => item.id !== editing.id));
       setEditing(null);
-      setNotice("Image deleted.");
-      setTimeout(() => setNotice(""), 4000);
+      setConfirmDelete(false);
+      toast("Image deleted");
     } catch (err) {
       setError(err.message);
+    } finally {
+      setDeleting(false);
     }
   }
 
   return (
-    <>
-      <div className="admin-card">
-        <div className="admin-section-head">
-          <h2>Media library</h2>
-          <div className="admin-row">
+    <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="s-eyebrow">Media</p>
+          <h1 className="s-title mt-2 text-[30px] sm:text-[36px]">Media library</h1>
+          <p className="s-help mt-2 max-w-[560px] text-[13px]">
+            Upload a photo, then click <strong>Gallery</strong> to place it in an album. Open{" "}
+            <strong>Details</strong> to replace the file, rename it or delete it.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Icon
+              name="search"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+              style={{ fontSize: 18 }}
+            />
             <input
-              className="admin-input"
+              className="s-input w-[190px] pl-10"
               placeholder="Search…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => event.key === "Enter" && load()}
             />
-            <button className="admin-btn" type="button" onClick={() => load()}>
-              Search
-            </button>
-            <label className="admin-btn admin-btn--primary">
-              {busy ? "Uploading…" : "Upload"}
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*,application/pdf"
-                hidden
-                onChange={handleUpload}
-                disabled={busy}
-              />
-            </label>
           </div>
+          <button type="button" className="s-btn" onClick={() => load()}>
+            Search
+          </button>
+          <label className="s-btn s-btn-primary">
+            {busy ? "Uploading…" : "Upload"}
+            <Icon name="upload" style={{ fontSize: 16 }} />
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*,application/pdf"
+              hidden
+              onChange={handleUpload}
+              disabled={busy}
+            />
+          </label>
         </div>
+      </div>
 
-        {error ? <div className="admin-error">{error}</div> : null}
-        {notice ? <div className="admin-success">{notice}</div> : null}
-        <p className="admin-muted" style={{ marginTop: 0 }}>
-          Upload a photo, then click <strong>Gallery</strong> to place it in an album.
-        </p>
-        {loading ? <p className="admin-muted">Loading…</p> : null}
-        {!loading && items.length === 0 ? <p className="admin-muted">No media yet.</p> : null}
+      {error ? (
+        <div className="mt-5 rounded-[14px] border border-dangerLine bg-dangerBg px-4 py-3 text-[12.5px] text-danger">
+          {error}
+        </div>
+      ) : null}
 
-        <div className="admin-media-grid">
+      {loading ? (
+        <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {Array.from({ length: 10 }).map((_, index) => (
+            <Skeleton key={index} className="aspect-[4/5]" />
+          ))}
+        </div>
+      ) : null}
+
+      {!loading && items.length === 0 ? (
+        <div className="s-card mt-7 p-8">
+          <EmptyState
+            icon="add_photo_alternate"
+            title="No media yet"
+            text="Upload your first image to start building the library."
+          />
+        </div>
+      ) : null}
+
+      {!loading && items.length > 0 ? (
+        <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {items.map((media) => (
-            <div className="admin-media-card" key={media.id}>
-              <div className="admin-media-thumb">
+            <div
+              key={media.id}
+              className="overflow-hidden rounded-[18px] border border-line bg-white shadow-soft"
+            >
+              <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-soft">
                 {media.kind === "pdf" ? (
-                  <span>PDF</span>
+                  <span className="text-[12px] font-semibold uppercase tracking-wider text-muted">
+                    PDF
+                  </span>
                 ) : (
-                  <img src={media.thumb_url || media.url} alt={media.alt || ""} loading="lazy" />
+                  <img
+                    src={media.thumb_url || media.url}
+                    alt={media.alt || ""}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                 )}
               </div>
-              <div className="admin-media-meta" title={media.title || media.storage_key}>
-                {media.title || media.storage_key}
-              </div>
-              <div className="admin-row" style={{ padding: "0 10px 10px", gap: 6 }}>
-                {media.kind !== "pdf" ? (
+              <div className="p-3">
+                <p className="truncate text-[12px] font-medium text-ink" title={media.title || media.storage_key}>
+                  {media.title || media.storage_key}
+                </p>
+                <div className="mt-2.5 flex gap-1.5">
+                  {media.kind !== "pdf" ? (
+                    <button
+                      type="button"
+                      className="s-btn s-btn-sm flex-1"
+                      onClick={() => setGalleryFor(media)}
+                    >
+                      Gallery
+                    </button>
+                  ) : null}
                   <button
-                    className="admin-btn admin-btn--sm"
                     type="button"
-                    onClick={() => setGalleryFor(media)}
+                    className="s-btn s-btn-sm flex-1"
+                    onClick={() => setEditing(media)}
                   >
-                    Gallery
+                    Details
                   </button>
-                ) : null}
-                <button
-                  className="admin-btn admin-btn--sm"
-                  type="button"
-                  onClick={() => setEditing(media)}
-                >
-                  Details
-                </button>
+                </div>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      ) : null}
 
       {galleryFor ? (
-        <div className="admin-modal-backdrop" onClick={() => setGalleryFor(null)}>
-          <div
-            className="admin-modal"
-            style={{ width: 560 }}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="admin-modal-head">
-              <h2>Add this photo to a gallery</h2>
-              <button className="admin-btn admin-btn--sm" type="button" onClick={() => setGalleryFor(null)}>
-                Close
-              </button>
-            </div>
-            <div className="admin-modal-body">
-              {galleries.length === 0 ? (
-                <p className="admin-muted">No gallery albums found. Create one from a page first.</p>
-              ) : null}
-              {galleries.map((album) => (
-                <button
-                  key={album.id}
-                  className="admin-gallery-target"
-                  type="button"
-                  onClick={() => addToGallery(galleryFor, album)}
-                >
-                  <strong>{album.heading || "Gallery"}</strong>
-                  <span>
+        <Modal
+          title="Add this photo to a gallery"
+          subtitle="Pick the album where the photo should appear."
+          onClose={() => setGalleryFor(null)}
+          width={520}
+        >
+          <div className="space-y-2">
+            {galleries.length === 0 ? (
+              <p className="s-help">No gallery albums found. Create one from a page first.</p>
+            ) : null}
+            {galleries.map((album) => (
+              <button
+                key={album.id}
+                type="button"
+                onClick={() => addToGallery(galleryFor, album)}
+                className="flex w-full items-center justify-between gap-3 rounded-[14px] border border-line bg-white px-4 py-3 text-left transition-colors hover:border-indigo hover:bg-wash"
+              >
+                <span>
+                  <span className="block text-[13px] font-semibold text-ink">
+                    {album.heading || "Gallery"}
+                  </span>
+                  <span className="block text-[11.5px] text-muted">
                     {album.page_name} · {album.item_count} photo{album.item_count === 1 ? "" : "s"}
                   </span>
-                </button>
-              ))}
-            </div>
+                </span>
+                <Icon name="add_circle" className="text-indigo" style={{ fontSize: 20 }} />
+              </button>
+            ))}
           </div>
-        </div>
+        </Modal>
       ) : null}
 
       {editing ? (
-        <div className="admin-modal-backdrop" onClick={() => setEditing(null)}>
-          <form
-            className="admin-modal"
-            style={{ width: 560 }}
-            onClick={(event) => event.stopPropagation()}
-            onSubmit={saveDetails}
-          >
-            <div className="admin-modal-head">
-              <h2>Media details</h2>
-              <button className="admin-btn admin-btn--sm" type="button" onClick={() => setEditing(null)}>
-                Close
+        <Modal title="Media details" onClose={() => setEditing(null)} width={560}>
+          <form onSubmit={saveDetails}>
+            <div className="mb-4 flex min-h-[170px] items-center justify-center overflow-hidden rounded-[16px] bg-soft p-3">
+              {editing.kind === "pdf" ? (
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-muted">
+                  PDF document
+                </span>
+              ) : (
+                <img
+                  src={editing.url}
+                  alt={editing.alt || ""}
+                  className="max-h-[240px] max-w-full object-contain"
+                />
+              )}
+            </div>
+
+            <div className="mb-5 flex flex-wrap items-center gap-2.5">
+              <label className="s-btn s-btn-primary s-btn-sm">
+                {busy ? "Uploading…" : "Replace image"}
+                <Icon name="swap_horiz" style={{ fontSize: 16 }} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  disabled={busy}
+                  onChange={(event) => {
+                    replaceImage(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+              <span className="s-help">
+                Upload a new file to use instead of this image. Pages that use it update
+                automatically.
+              </span>
+            </div>
+
+            <div className="mb-4">
+              <label className="s-label">Title</label>
+              <input
+                className="s-input"
+                value={editing.title || ""}
+                onChange={(event) => setEditing({ ...editing, title: event.target.value })}
+              />
+            </div>
+            <div className="mb-4">
+              <label className="s-label">Alt text (for accessibility)</label>
+              <input
+                className="s-input"
+                value={editing.alt || ""}
+                onChange={(event) => setEditing({ ...editing, alt: event.target.value })}
+              />
+            </div>
+
+            <p className="s-help mb-5">
+              {editing.width && editing.height ? `${editing.width} × ${editing.height}px · ` : ""}
+              {editing.size_bytes ? `${(editing.size_bytes / 1024).toFixed(0)} KB · ` : ""}
+              {editing.mime}
+            </p>
+
+            <div className="flex flex-wrap gap-2.5">
+              <button type="submit" className="s-btn s-btn-primary" disabled={busy}>
+                Save details
+              </button>
+              <button
+                type="button"
+                className="s-btn s-btn-danger"
+                onClick={() => setConfirmDelete(true)}
+                disabled={busy}
+              >
+                Delete image
               </button>
             </div>
-            <div className="admin-modal-body">
-              <div className="admin-media-preview">
-                {editing.kind === "pdf" ? (
-                  <span>PDF document</span>
-                ) : (
-                  <img src={editing.url} alt={editing.alt || ""} />
-                )}
-              </div>
-
-              <div className="admin-row" style={{ marginBottom: 14 }}>
-                <label className="admin-btn admin-btn--primary admin-btn--sm">
-                  {busy ? "Uploading…" : "Replace image"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    disabled={busy}
-                    onChange={(event) => {
-                      replaceImage(event.target.files?.[0]);
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
-                <span className="admin-muted">
-                  Upload a new file to use instead of this image. Pages that use it update automatically.
-                </span>
-              </div>
-
-              <div className="admin-field">
-                <label>Title</label>
-                <input
-                  className="admin-input"
-                  value={editing.title || ""}
-                  onChange={(event) => setEditing({ ...editing, title: event.target.value })}
-                />
-              </div>
-              <div className="admin-field">
-                <label>Alt text (for accessibility)</label>
-                <input
-                  className="admin-input"
-                  value={editing.alt || ""}
-                  onChange={(event) => setEditing({ ...editing, alt: event.target.value })}
-                />
-              </div>
-
-              <div className="admin-muted" style={{ marginBottom: 16 }}>
-                {editing.width && editing.height ? `${editing.width} × ${editing.height}px · ` : ""}
-                {editing.size_bytes ? `${(editing.size_bytes / 1024).toFixed(0)} KB · ` : ""}
-                {editing.mime}
-              </div>
-
-              <div className="admin-row">
-                <button className="admin-btn admin-btn--primary" type="submit" disabled={busy}>
-                  Save details
-                </button>
-                <button
-                  className="admin-btn admin-btn--danger"
-                  type="button"
-                  onClick={deleteEditing}
-                  disabled={busy}
-                >
-                  Delete image
-                </button>
-              </div>
-            </div>
           </form>
-        </div>
+        </Modal>
       ) : null}
-    </>
+
+      {confirmDelete && editing ? (
+        <ConfirmModal
+          title="Delete this image?"
+          message="It will be removed from the website and deleted from Cloudinary. This cannot be undone."
+          confirmLabel="Delete image"
+          cancelLabel="Keep image"
+          danger
+          busy={deleting}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={deleteEditing}
+        />
+      ) : null}
+    </div>
   );
 }

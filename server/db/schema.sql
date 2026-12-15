@@ -160,6 +160,25 @@ create table if not exists audit_log (
 create index if not exists audit_log_created_idx on audit_log (created_at desc);
 
 -- ---------------------------------------------------------------------------
+-- Section versions (snapshots for history + restore)
+-- ---------------------------------------------------------------------------
+create table if not exists section_versions (
+  id         uuid primary key default gen_random_uuid(),
+  section_id uuid not null references sections(id) on delete cascade,
+  version    integer not null,
+  snapshot   jsonb not null,
+  label      text,
+  created_by uuid references admin_users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists section_versions_section_version_idx
+  on section_versions (section_id, version);
+
+create index if not exists section_versions_section_created_idx
+  on section_versions (section_id, created_at desc);
+
+-- ---------------------------------------------------------------------------
 -- updated_at triggers
 -- ---------------------------------------------------------------------------
 create or replace function set_updated_at() returns trigger
