@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./ui";
 
 const DEVICES = [
-  { key: "desktop", label: "Desktop", icon: "computer", width: 1280, height: 920 },
-  { key: "tablet", label: "Tablet", icon: "tablet_mac", width: 834, height: 1020 },
-  { key: "mobile", label: "Mobile", icon: "smartphone", width: 390, height: 820 },
+  { key: "desktop", label: "Desktop", icon: "computer", width: 1280, height: 1900 },
+  { key: "tablet", label: "Tablet", icon: "tablet_mac", width: 834, height: 1750 },
+  { key: "mobile", label: "Mobile", icon: "smartphone", width: 390, height: 1500 },
 ];
 
 export default function PreviewFrame({ pagePath, sectionId, reloadKey, onReload }) {
@@ -50,20 +50,20 @@ export default function PreviewFrame({ pagePath, sectionId, reloadKey, onReload 
 
   return (
     <div className="s-card overflow-hidden p-3">
-      <div className="flex items-center justify-between gap-2 px-1 pb-3">
+      <div className="flex items-center justify-between gap-2 px-1 pb-3.5">
         <div className="flex rounded-full bg-soft p-1">
           {DEVICES.map((entry) => (
             <button
               key={entry.key}
               type="button"
               onClick={() => setDevice(entry.key)}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${
+              className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-semibold transition-all ${
                 device === entry.key
                   ? "bg-white text-ink shadow-soft"
                   : "text-muted hover:text-ink"
               }`}
             >
-              <Icon name={entry.icon} style={{ fontSize: 15 }} />
+              <Icon name={entry.icon} style={{ fontSize: 16 }} />
               <span className="hidden sm:inline">{entry.label}</span>
             </button>
           ))}

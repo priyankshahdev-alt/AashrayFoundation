@@ -87,9 +87,12 @@ These are set in `.env.local` (`ADMIN_EMAIL` / `ADMIN_SEED_PASSWORD`) and stored
 a hash in `admin_users`. To change them later, edit `.env.local` and run
 `npm run db:seed -- --reset-admin`.
 
-The studio UI is the **Ashray Content Studio** theme (Playfair-free Ashray fonts,
-indigo `#2e2c8a` accent, dark `#141233` sidebar) built with Tailwind, scoped so
-the public website is untouched.
+The studio UI is the **Ashray Content Studio** theme — the same editorial format
+as the reference admin (Playfair Display headings, DM Sans UI, character
+counters, tall live preview, version history) restyled with Ashray's palette:
+indigo `#2e2c8a` accent, gold `#96670a` eyebrows, paper `#f6f7fb` background
+and dark `#141233` sidebar. Built with Tailwind scoped so the public website
+is untouched.
 
 | Screen | What you can do |
 |---|---|

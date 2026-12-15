@@ -53,6 +53,13 @@ const FIELD_HINTS = {
   body: "Leave a blank line to start a new paragraph.",
 };
 
+const FIELD_MAX = {
+  eyebrow: 60,
+  heading: 90,
+  subheading: 220,
+  body: 3000,
+};
+
 function CardsEditor({ cards, onChange }) {
   const list = Array.isArray(cards) ? cards : [];
 
@@ -381,7 +388,7 @@ export default function SectionEditor() {
     return (
       <div className="space-y-5">
         <Skeleton className="h-16 w-full" />
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_460px]">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_540px]">
           <Skeleton className="h-[560px]" />
           <Skeleton className="h-[560px]" />
         </div>
@@ -475,7 +482,7 @@ export default function SectionEditor() {
         </div>
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_460px]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_540px]">
         <div className="min-w-0 space-y-5">
           <section className="s-card p-5 sm:p-7">
             {error ? (
@@ -490,14 +497,23 @@ export default function SectionEditor() {
 
             {standardKeys.map((key) => (
               <div key={key} className="mb-5">
-                <label className="s-label" htmlFor={`field-${key}`}>
-                  {FIELD_LABELS[key] || key}
-                </label>
+                <div className="mb-1.5 flex items-end justify-between gap-3">
+                  <label className="s-label mb-0" htmlFor={`field-${key}`}>
+                    {FIELD_LABELS[key] || key}
+                    {key === "heading" || key === "subheading" ? (
+                      <span className="ml-0.5 text-danger">*</span>
+                    ) : null}
+                  </label>
+                  <span className="s-help tabular shrink-0">
+                    {(values[key] || "").length}/{FIELD_MAX[key] || 200}
+                  </span>
+                </div>
                 {key === "body" || key === "subheading" ? (
                   <textarea
                     id={`field-${key}`}
                     className="s-input"
                     rows={key === "body" ? 5 : 3}
+                    maxLength={FIELD_MAX[key] || 200}
                     value={values[key]}
                     onChange={(event) => setField(key, event.target.value)}
                   />
@@ -505,6 +521,7 @@ export default function SectionEditor() {
                   <input
                     id={`field-${key}`}
                     className="s-input"
+                    maxLength={FIELD_MAX[key] || 200}
                     value={values[key]}
                     onChange={(event) => setField(key, event.target.value)}
                   />

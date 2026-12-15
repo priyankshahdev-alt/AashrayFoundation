@@ -60,7 +60,7 @@ function SidebarContent({ pages, user, onLogout }) {
           <img src={BRAND.logo} alt="" className="h-8 w-8 object-contain" />
         </span>
         <div className="min-w-0">
-          <p className="s-font truncate text-[15px] font-bold leading-tight text-white">
+          <p className="s-title truncate text-[16px] font-bold leading-tight text-white">
             {BRAND.name}
           </p>
           <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
@@ -75,10 +75,10 @@ function SidebarContent({ pages, user, onLogout }) {
             to="/admin"
             end
             className={({ isActive }) =>
-              `flex items-center gap-2.5 rounded-full px-3.5 py-[9px] text-[12.5px] font-medium transition-colors ${
+              `flex items-center gap-2.5 rounded-[12px] px-3.5 py-2.5 text-[12.5px] font-medium transition-colors ${
                 isActive
-                  ? "bg-white/[0.12] font-semibold text-white"
-                  : "text-white/75 hover:bg-white/[0.06] hover:text-white"
+                  ? "bg-white/[0.1] font-semibold text-white"
+                  : "text-white/70 hover:bg-white/[0.05] hover:text-white"
               }`
             }
           >
@@ -88,10 +88,10 @@ function SidebarContent({ pages, user, onLogout }) {
           <NavLink
             to="/admin/activity"
             className={({ isActive }) =>
-              `flex items-center gap-2.5 rounded-full px-3.5 py-[9px] text-[12.5px] font-medium transition-colors ${
+              `flex items-center gap-2.5 rounded-[12px] px-3.5 py-2.5 text-[12.5px] font-medium transition-colors ${
                 isActive
-                  ? "bg-white/[0.12] font-semibold text-white"
-                  : "text-white/75 hover:bg-white/[0.06] hover:text-white"
+                  ? "bg-white/[0.1] font-semibold text-white"
+                  : "text-white/70 hover:bg-white/[0.05] hover:text-white"
               }`
             }
           >

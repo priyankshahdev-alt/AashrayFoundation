@@ -11,7 +11,7 @@
   }
 
   .studio-root {
-    font-family: "Work Sans", "Segoe UI", sans-serif;
+    font-family: "DM Sans", "Work Sans", "Segoe UI", sans-serif;
     color: #1a1a2e;
     -webkit-font-smoothing: antialiased;
     font-size: 14px;
@@ -165,11 +165,12 @@ body.studio-body::-webkit-scrollbar-button {
 
 @layer components {
   .s-font {
-    font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+    font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+    letter-spacing: -0.01em;
   }
 
   .s-eyebrow {
-    font-family: "Work Sans", "Segoe UI", sans-serif;
+    font-family: "DM Sans", "Work Sans", "Segoe UI", sans-serif;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.18em;
@@ -178,10 +179,10 @@ body.studio-body::-webkit-scrollbar-button {
   }
 
   .s-title {
-    font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+    font-family: "Playfair Display", Georgia, "Times New Roman", serif;
     font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+    letter-spacing: -0.015em;
+    line-height: 1.16;
     color: #1a1a2e;
   }
 
@@ -209,9 +210,9 @@ body.studio-body::-webkit-scrollbar-button {
   .s-input {
     width: 100%;
     border: 1px solid #e0e3ee;
-    border-radius: 11px;
+    border-radius: 12px;
     background: #ffffff;
-    padding: 10px 12px;
+    padding: 11px 13px;
     font-size: 13.5px;
     line-height: 1.5;
     color: #1a1a2e;

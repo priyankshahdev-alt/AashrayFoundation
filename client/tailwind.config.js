@@ -42,8 +42,8 @@ export default {
         dangerLine: "#fecaca",
       },
       fontFamily: {
-        display: ['"Plus Jakarta Sans"', "Segoe UI", "sans-serif"],
-        body: ['"Work Sans"', "Segoe UI", "sans-serif"],
+        display: ['"Playfair Display"', "Georgia", "serif"],
+        body: ['"DM Sans"', '"Work Sans"', "sans-serif"],
       },
       boxShadow: {
         card: "0 6px 24px rgba(20,18,51,0.06)",
