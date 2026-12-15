@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import apiHandler from "../api/[...path].js";
+import apiHandler from "../api/index.js";
 import { sendJson } from "./api/_lib/http.js";
 
 /**
@@ -40,7 +40,7 @@ const server = createServer(async (req, res) => {
   }
 
   req.query = Object.fromEntries(url.searchParams);
-  req.query.path = parts.slice(1);
+  req.query.__path = parts.slice(1).join("/");
 
   try {
     await apiHandler(req, res);

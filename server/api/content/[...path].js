@@ -27,6 +27,7 @@ export default handle(async (req, res) => {
   }
 
   const [resource] = pathSegments(req);
+  const cacheControl = req.query?.preview ? "no-store" : CACHE;
 
   if (!resource) {
     return sendJson(
@@ -49,11 +50,11 @@ export default handle(async (req, res) => {
       getPublicSettings(),
       getContentVersion(),
     ]);
-    return sendJson(res, 200, { settings, version }, { "Cache-Control": CACHE });
+    return sendJson(res, 200, { settings, version }, { "Cache-Control": cacheControl });
   }
 
   if (resource === "pages") {
-    return sendJson(res, 200, { pages: await listPublicPages() }, { "Cache-Control": CACHE });
+    return sendJson(res, 200, { pages: await listPublicPages() }, { "Cache-Control": cacheControl });
   }
 
   if (resource === "page") {
@@ -61,7 +62,7 @@ export default handle(async (req, res) => {
     const payload = await getPublicPage(route);
     if (!payload) throw new HttpError(404, `No published page at ${route}`);
     const version = await getContentVersion();
-    return sendJson(res, 200, { ...payload, version }, { "Cache-Control": CACHE });
+    return sendJson(res, 200, { ...payload, version }, { "Cache-Control": cacheControl });
   }
 
   throw new HttpError(404, "Unknown content endpoint");

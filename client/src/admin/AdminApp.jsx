@@ -12,14 +12,37 @@ import "./admin.css";
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined);
+  const [authError, setAuthError] = useState("");
 
   useEffect(() => {
     let active = true;
+    const timer = setTimeout(() => {
+      if (active) {
+        setUser(null);
+        setAuthError("The admin service is taking too long to respond.");
+      }
+    }, 10000);
+
     adminMe()
-      .then((data) => active && setUser(data.user))
-      .catch(() => active && setUser(null));
+      .then((data) => {
+        if (active) setUser(data.user);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setUser(null);
+        if (error.status >= 500) {
+          setAuthError(
+            "The admin API returned a server error. Check the environment variables in Vercel (database and Cloudinary).",
+          );
+        } else if (error.status !== 401) {
+          setAuthError(error.message || "Could not reach the admin service.");
+        }
+      })
+      .finally(() => clearTimeout(timer));
+
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, []);
 
@@ -28,7 +51,7 @@ export default function AdminApp() {
   }
 
   if (!user) {
-    return <AdminLogin onLogin={setUser} />;
+    return <AdminLogin onLogin={setUser} notice={authError} />;
   }
 
   return (

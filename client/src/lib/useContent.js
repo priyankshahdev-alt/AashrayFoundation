@@ -14,10 +14,13 @@ export function usePageContent(route, fallback = null) {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    const preview =
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).has("preview");
 
     setState((current) => ({ ...current, loading: true }));
 
-    getPageContent(route, controller.signal)
+    getPageContent(route, controller.signal, preview)
       .then((data) => {
         if (active) setState({ data, loading: false, error: null });
       })

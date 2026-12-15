@@ -18,22 +18,45 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = "GET", body, signal, headers = {} } = {}) {
-  const response = await fetch(`${BASE}${path}`, {
-    method,
-    signal,
-    credentials: "include",
-    headers: {
-      Accept: "application/json",
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...headers,
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+async function request(path, { method = "GET", body, signal, headers = {}, timeout = 20000 } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  const abort = () => controller.abort();
+  if (signal) signal.addEventListener("abort", abort);
 
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ApiError(response.status, payload);
-  return payload;
+  try {
+    const response = await fetch(`${BASE}${path}`, {
+      method,
+      signal: controller.signal,
+      cache: "no-store",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...headers,
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new ApiError(response.status || 502, {
+        error: "The admin service is not available on this deployment.",
+      });
+    }
+
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new ApiError(response.status, payload);
+    return payload;
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new ApiError(408, { error: "The server took too long to respond." });
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", abort);
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -44,8 +67,11 @@ export const getSiteContent = (signal) => request("/api/content/site", { signal 
 
 export const getPageList = (signal) => request("/api/content/pages", { signal });
 
-export const getPageContent = (route, signal) =>
-  request(`/api/content/page?route=${encodeURIComponent(route)}`, { signal });
+export const getPageContent = (route, signal, preview = false) =>
+  request(
+    `/api/content/page?route=${encodeURIComponent(route)}${preview ? `&preview=${Date.now()}` : ""}`,
+    { signal },
+  );
 
 export const submitForm = (type, body) =>
   request(`/api/forms/${type}`, { method: "POST", body });

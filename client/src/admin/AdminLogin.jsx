@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { adminLogin } from "../lib/api";
 
-export default function AdminLogin({ onLogin }) {
+export default function AdminLogin({ onLogin, notice }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,6 +28,20 @@ export default function AdminLogin({ onLogin }) {
         <p>Sign in to manage the website content.</p>
 
         {error ? <div className="admin-error">{error}</div> : null}
+        {!error && notice ? (
+          <div className="admin-error">
+            {notice}
+            {notice.toLowerCase().includes("not available") ? (
+              <>
+                <br />
+                <small>
+                  In Vercel, set the project Root Directory to the repository root and add the
+                  environment variables, then redeploy.
+                </small>
+              </>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="admin-field">
           <label htmlFor="admin-email">Email</label>

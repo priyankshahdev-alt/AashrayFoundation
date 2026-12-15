@@ -14,7 +14,7 @@ database-backed content layer and admin API on Neon.
 
 ```
 api/
-  [...path].js         Vercel entry adapter → server/api
+  index.js             single Vercel function (rewrites to /api/index)
 client/
   index.html           Vite entry
   vite.config.js       Vite config (proxy /api → localhost:8787)

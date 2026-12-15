@@ -25,7 +25,7 @@ Browser ──► React (Vite)  ──► /api/content/*   (public reads, cached
 | Public form ingestion | `server/api/forms/[...path].js` |
 | Shared modules | `server/api/_lib/*` |
 | Local API server | `server/dev.mjs` |
-| Vercel function adapter | `api/[...path].js` |
+| Vercel function adapter | `api/index.js` |
 | Legacy static files (unused) | `legacy/` |
 | Env template | `.env.example` |
 
@@ -274,17 +274,25 @@ npm run media:apply-code  # rewrite /images/... literals in source files
 
 ## Deploying to Vercel
 
-1. Push the repo. Vercel runs `npm install` at the root (one package.json),
-   builds with `npm run build` (`vite build client`) into `client/dist`, and
-   serves `api/[...path].js` as the function.
-2. Add every variable from `.env.local` (except `MIGRATION_DATABASE_URL`) in
+1. **Root Directory must be the repository root** (Project → Settings → General →
+   Root Directory — leave it empty). Do not point it at `client/`, or the
+   `api/` folder is not deployed and `/api/*` will return the SPA.
+2. Vercel runs `npm install` at the root (one package.json), builds with
+   `npm run build` (`vite build client`) into `client/dist`, and deploys
+   `api/index.js`.
+3. Add every variable from `.env.local` (except `MIGRATION_DATABASE_URL`) in
    **Project → Settings → Environment Variables** for Production and Preview.
-3. Set `PUBLIC_SITE_URL` to the real domain (needed for secure cookies).
-4. Redeploy.
+4. Set `PUBLIC_SITE_URL` to the real domain (needed for secure cookies).
+5. Redeploy.
 
-`vercel.json` already sets `buildCommand`, `outputDirectory` and the SPA
-rewrite. The root `api/[...path].js` file is only an adapter required by
-Vercel's `/api` convention — the real handlers are in `server/api`.
+`vercel.json` routes `/api/:match*` to `/api/index?__path=:match*` **before**
+the SPA rewrite. `api/index.js` is a single static function (Vercel handles
+static function filenames more reliably than root catch-alls) that dispatches
+to the real handlers in `server/api`.
+
+After deploying, `https://your-domain/api/content/site` must return JSON. If it
+returns HTML, the Root Directory is wrong or the environment variables are
+missing.
 
 ## Security checklist
 

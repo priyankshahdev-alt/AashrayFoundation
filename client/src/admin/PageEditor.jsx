@@ -355,7 +355,7 @@ export default function PageEditor() {
           </div>
         </div>
         <div className={`admin-preview-frame is-${previewMode}`}>
-          <iframe key={previewKey} src={data.page.path} title="Live preview" />
+          <iframe key={previewKey} src={`${data.page.path}?preview=${previewKey}`} title="Live preview" />
         </div>
         <a className="admin-preview-link" href={data.page.path} target="_blank" rel="noreferrer">
           Open in a new tab ↗
