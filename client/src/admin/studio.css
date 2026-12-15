@@ -18,6 +18,31 @@
     line-height: 1.6;
   }
 
+  /* Scoped, zero-specificity reset (Tailwind preflight is disabled so the
+     public website keeps its own styles). :where() keeps specificity at 0,
+     so any Tailwind utility or .s-* component class overrides it. */
+  .studio-root :where(button) {
+    background-color: transparent;
+    background-image: none;
+    border: 0 solid;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    cursor: pointer;
+  }
+
+  .studio-root :where(input, textarea, select) {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+  }
+
+  .studio-root :where(input[type="checkbox"], input[type="radio"]) {
+    accent-color: #2e2c8a;
+  }
+
   .studio-root h1,
   .studio-root h2,
   .studio-root h3,
@@ -51,6 +76,91 @@
   .studio-root .tabular {
     font-variant-numeric: tabular-nums;
   }
+
+  /* Slim, theme-matched scrollbars everywhere in the admin */
+  .studio-root * {
+    scrollbar-width: thin;
+    scrollbar-color: #d5d9e8 transparent;
+  }
+
+  .studio-root *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .studio-root *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .studio-root *::-webkit-scrollbar-thumb {
+    background: #d5d9e8;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  .studio-root *::-webkit-scrollbar-thumb:hover {
+    background: #b9c0d8;
+    background-clip: content-box;
+  }
+
+  .studio-root *::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  .studio-root .studio-scroll-dark {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  }
+
+  .studio-root .studio-scroll-dark::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .studio-root .studio-scroll-dark::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border: 0;
+    border-radius: 999px;
+  }
+
+  .studio-root .studio-scroll-dark:hover::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .studio-sidebar-bg {
+    background:
+      radial-gradient(130% 55% at 0% 0%, rgba(70, 64, 156, 0.55) 0%, rgba(20, 18, 51, 0) 55%),
+      #141233;
+  }
+}
+
+/* Document scrollbar while inside the admin */
+body.studio-body {
+  scrollbar-width: thin;
+  scrollbar-color: #cfd4e6 #f6f7fb;
+}
+
+body.studio-body::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+body.studio-body::-webkit-scrollbar-track {
+  background: #f6f7fb;
+}
+
+body.studio-body::-webkit-scrollbar-thumb {
+  background: #cfd4e6;
+  border-radius: 999px;
+  border: 3px solid #f6f7fb;
+}
+
+body.studio-body::-webkit-scrollbar-thumb:hover {
+  background: #aeb7d2;
+}
+
+body.studio-body::-webkit-scrollbar-button {
+  display: none;
 }
 
 @layer components {

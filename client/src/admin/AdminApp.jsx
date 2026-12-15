@@ -18,6 +18,11 @@ export default function AdminApp() {
   const [authError, setAuthError] = useState("");
 
   useEffect(() => {
+    document.body.classList.add("studio-body");
+    return () => document.body.classList.remove("studio-body");
+  }, []);
+
+  useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
       if (active) {

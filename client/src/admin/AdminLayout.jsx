@@ -20,17 +20,17 @@ function SidebarLink({ to, children, end = false }) {
       to={to}
       end={end}
       className={({ isActive }) =>
-        `group flex items-center justify-between gap-2 rounded-full px-3.5 py-[7px] text-[12.5px] transition-colors ${
+        `group flex items-center justify-between gap-2 rounded-full px-3.5 py-[6.5px] text-[12.5px] leading-snug transition-all duration-150 ${
           isActive
-            ? "bg-indigo font-semibold text-white shadow-[0_6px_16px_rgba(46,44,138,0.4)] ring-1 ring-white/20"
-            : "text-white/65 hover:bg-white/[0.06] hover:text-white"
+            ? "bg-indigo font-semibold text-white shadow-[0_8px_20px_rgba(46,44,138,0.45)] ring-1 ring-white/25"
+            : "text-white/60 hover:bg-white/[0.06] hover:pl-4 hover:text-white"
         }`
       }
     >
       {({ isActive }) => (
         <>
           <span className="truncate">{children}</span>
-          {isActive ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+          {isActive ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" /> : null}
         </>
       )}
     </NavLink>
@@ -39,7 +39,7 @@ function SidebarLink({ to, children, end = false }) {
 
 function GroupTitle({ icon, children }) {
   return (
-    <p className="mb-1.5 mt-5 flex items-center gap-1.5 px-3.5 text-[9.5px] font-semibold uppercase tracking-[0.17em] text-white/35">
+    <p className="mb-1.5 mt-6 flex items-center gap-1.5 px-3.5 text-[9.5px] font-semibold uppercase tracking-[0.17em] text-white/35">
       {icon ? <Icon name={icon} style={{ fontSize: 13 }} /> : null}
       {children}
     </p>
@@ -55,8 +55,8 @@ function SidebarContent({ pages, user, onLogout }) {
 
   return (
     <>
-      <div className="flex items-center gap-2.5 border-b border-white/10 px-1.5 pb-4">
-        <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[12px] bg-white">
+      <div className="flex shrink-0 items-center gap-2.5 border-b border-white/10 px-1.5 pb-4">
+        <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[12px] bg-white shadow-[0_4px_14px_rgba(0,0,0,0.25)]">
           <img src={BRAND.logo} alt="" className="h-8 w-8 object-contain" />
         </span>
         <div className="min-w-0">
@@ -69,7 +69,7 @@ function SidebarContent({ pages, user, onLogout }) {
         </div>
       </div>
 
-      <div className="studio-scroll mt-3 flex-1 overflow-y-auto pr-0.5">
+      <div className="studio-scroll studio-scroll-dark mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
         <div className="flex flex-col gap-1">
           <NavLink
             to="/admin"
@@ -154,12 +154,12 @@ function SidebarContent({ pages, user, onLogout }) {
         ) : null}
       </div>
 
-      <div className="mt-3 space-y-2 border-t border-white/10 pt-3">
+      <div className="mt-3 shrink-0 space-y-2 border-t border-white/10 pt-3">
         <a
           href="/"
           target="_blank"
           rel="noreferrer"
-          className="flex items-center justify-between gap-2 rounded-[14px] border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-[12px] font-medium text-white/85 hover:bg-white/[0.1]"
+          className="flex items-center justify-between gap-2 rounded-[14px] border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-[12px] font-medium text-white/85 transition-colors hover:border-white/20 hover:bg-white/[0.1]"
         >
           <span className="flex items-center gap-2">
             <Icon name="open_in_new" style={{ fontSize: 16 }} />
@@ -225,7 +225,7 @@ export default function AdminLayout({ user, onLogout, children }) {
   return (
     <div className="studio-root min-h-screen bg-paper">
       {/* Desktop sidebar */}
-      <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[268px] flex-col bg-sidebar p-4 lg:flex">
+      <aside className="studio-sidebar-bg fixed left-0 top-0 z-30 hidden h-screen w-[268px] flex-col p-4 lg:flex">
         <SidebarContent pages={pages} user={user} onLogout={handleLogout} />
       </aside>
 
@@ -261,7 +261,7 @@ export default function AdminLayout({ user, onLogout, children }) {
             className="absolute inset-0 bg-[#141233]/60"
             onClick={() => setDrawer(false)}
           />
-          <aside className="relative flex h-full w-[290px] flex-col bg-sidebar p-4 shadow-2xl">
+          <aside className="studio-sidebar-bg relative flex h-full w-[290px] flex-col p-4 shadow-2xl">
             <div className="flex justify-end">
               <button
                 type="button"
