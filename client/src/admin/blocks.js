@@ -33,6 +33,17 @@ export const SECTION_META = {
 export const SECTION_LABEL = (type) => SECTION_META[type]?.label || type;
 export const SECTION_HINT = (type) => SECTION_META[type]?.hint || "";
 
+/** Sidebar label: album/heading names where duplicates would be confusing. */
+export function sectionNavLabel(section) {
+  const type = section?.type;
+  const heading = (section?.heading || "").trim();
+  if (type === "gallery") return heading || "Photo gallery";
+  if (type === "richText") return heading || "Text block";
+  if (type === "cardsGrid") return heading || "Icon cards";
+  if (type === "testimonials") return heading || "Testimonials";
+  return SECTION_LABEL(type);
+}
+
 export const SECTION_GROUPS = [
   { title: "Basics", types: ["hero", "banner", "richText", "cta"] },
   { title: "Content", types: ["projects", "stories", "missionVision", "involved", "stats", "cardsGrid"] },

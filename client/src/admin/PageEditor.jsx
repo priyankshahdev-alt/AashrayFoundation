@@ -300,6 +300,16 @@ export default function PageEditor() {
                 >
                   <Icon name="delete" style={{ fontSize: 16 }} />
                 </button>
+                {section.type === "gallery" ? (
+                  <Link
+                    to={`/admin/pages/${page.id}/sections/${section.id}`}
+                    className="s-btn s-btn-sm"
+                    title="Upload photos to this album"
+                  >
+                    <Icon name="add_photo_alternate" style={{ fontSize: 15 }} />
+                    Add photos
+                  </Link>
+                ) : null}
                 <Link
                   to={`/admin/pages/${page.id}/sections/${section.id}`}
                   className="s-btn s-btn-primary s-btn-sm ml-1"

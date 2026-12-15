@@ -16,7 +16,8 @@
     "media:apply-code": "node --env-file=.env.local server/db/apply-cloudinary-code.mjs",
     "smoke:render": "node scripts/smoke-render.mjs",
     "check:deploy": "node scripts/check-deploy.mjs",
-    "test:e2e": "node --env-file=.env.local scripts/e2e-admin.mjs"
+    "test:e2e": "node --env-file=.env.local scripts/e2e-admin.mjs",
+    "db:add-program": "node --env-file=.env.local server/db/add-program-udaan.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

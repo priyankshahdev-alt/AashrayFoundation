@@ -10,6 +10,7 @@ import {
   PAGE_ICONS,
   SECTION_ICONS,
   SECTION_LABEL,
+  sectionNavLabel,
 } from "./blocks";
 
 const MAIN_PATHS = ["/", "/about", "/programs", "/gallery", "/donate", "/volunteer", "/contact"];
@@ -19,18 +20,21 @@ function SidebarLink({ to, children, end = false }) {
     <NavLink
       to={to}
       end={end}
+      title={typeof children === "string" ? children : undefined}
       className={({ isActive }) =>
-        `group flex items-center justify-between gap-2 rounded-full px-3.5 py-[6.5px] text-[12.5px] leading-snug transition-all duration-150 ${
+        `group flex items-center justify-between gap-2 rounded-full px-3.5 py-2 text-[13px] leading-snug transition-colors duration-150 ${
           isActive
-            ? "bg-indigo font-semibold text-white shadow-[0_8px_20px_rgba(46,44,138,0.45)] ring-1 ring-white/25"
-            : "text-white/60 hover:bg-white/[0.06] hover:pl-4 hover:text-white"
+            ? "bg-indigo font-semibold text-white shadow-[0_6px_18px_rgba(46,44,138,0.45)] ring-1 ring-white/25"
+            : "text-white/80 hover:bg-white/[0.07] hover:text-white"
         }`
       }
     >
       {({ isActive }) => (
         <>
           <span className="truncate">{children}</span>
-          {isActive ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" /> : null}
+          {isActive ? (
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
+          ) : null}
         </>
       )}
     </NavLink>
@@ -39,8 +43,8 @@ function SidebarLink({ to, children, end = false }) {
 
 function GroupTitle({ icon, children }) {
   return (
-    <p className="mb-1.5 mt-6 flex items-center gap-1.5 px-3.5 text-[9.5px] font-semibold uppercase tracking-[0.17em] text-white/35">
-      {icon ? <Icon name={icon} style={{ fontSize: 13 }} /> : null}
+    <p className="mb-1.5 mt-6 flex items-center gap-2 px-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55">
+      {icon ? <Icon name={icon} style={{ fontSize: 14 }} /> : null}
       {children}
     </p>
   );
@@ -63,7 +67,7 @@ function SidebarContent({ pages, user, onLogout }) {
           <p className="s-title truncate text-[16px] font-bold leading-tight text-white">
             {BRAND.name}
           </p>
-          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/60">
             {BRAND.studio}
           </p>
         </div>
@@ -78,7 +82,7 @@ function SidebarContent({ pages, user, onLogout }) {
               `flex items-center gap-2.5 rounded-[12px] px-3.5 py-2.5 text-[12.5px] font-medium transition-colors ${
                 isActive
                   ? "bg-white/[0.1] font-semibold text-white"
-                  : "text-white/70 hover:bg-white/[0.05] hover:text-white"
+                  : "text-white/85 hover:bg-white/[0.06] hover:text-white"
               }`
             }
           >
@@ -91,7 +95,7 @@ function SidebarContent({ pages, user, onLogout }) {
               `flex items-center gap-2.5 rounded-[12px] px-3.5 py-2.5 text-[12.5px] font-medium transition-colors ${
                 isActive
                   ? "bg-white/[0.1] font-semibold text-white"
-                  : "text-white/70 hover:bg-white/[0.05] hover:text-white"
+                  : "text-white/85 hover:bg-white/[0.06] hover:text-white"
               }`
             }
           >
@@ -119,7 +123,7 @@ function SidebarContent({ pages, user, onLogout }) {
                     key={section.id}
                     to={`/admin/pages/${page.id}/sections/${section.id}`}
                   >
-                    {SECTION_LABEL(section.type)}
+                    {sectionNavLabel(section)}
                   </SidebarLink>
                 ))
               )}
@@ -159,13 +163,13 @@ function SidebarContent({ pages, user, onLogout }) {
           href="/"
           target="_blank"
           rel="noreferrer"
-          className="flex items-center justify-between gap-2 rounded-[14px] border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-[12px] font-medium text-white/85 transition-colors hover:border-white/20 hover:bg-white/[0.1]"
+          className="flex items-center justify-between gap-2 rounded-[14px] border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-[12.5px] font-medium text-white/90 transition-colors hover:border-white/20 hover:bg-white/[0.1]"
         >
           <span className="flex items-center gap-2">
             <Icon name="open_in_new" style={{ fontSize: 16 }} />
             View live website
           </span>
-          <Icon name="chevron_right" style={{ fontSize: 16 }} className="text-white/40" />
+          <Icon name="chevron_right" style={{ fontSize: 16 }} className="text-white/60" />
         </a>
 
         <div className="flex items-center gap-2.5 px-1.5 py-1">
@@ -174,12 +178,12 @@ function SidebarContent({ pages, user, onLogout }) {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[12px] font-semibold text-white">{user?.email}</p>
-            <p className="text-[9px] uppercase tracking-[0.16em] text-white/40">Administrator</p>
+            <p className="text-[9px] uppercase tracking-[0.16em] text-white/60">Administrator</p>
           </div>
           <button
             type="button"
             onClick={onLogout}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-white/55 hover:bg-white/10 hover:text-white"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white"
             aria-label="Sign out"
             title="Sign out"
           >

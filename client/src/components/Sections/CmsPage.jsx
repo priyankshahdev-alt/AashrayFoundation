@@ -6,8 +6,8 @@ import { usePageContent, useSiteContent } from "../../lib/useContent";
  * Renders a page from the CMS and falls back to the original static component
  * when the API is unavailable or the page has no sections.
  */
-export default function CmsPage({ route, fallback: Fallback, className }) {
-  const { sections } = usePageContent(route);
+export default function CmsPage({ route, fallback: Fallback, loadingFallback, className }) {
+  const { sections, loading } = usePageContent(route);
   const { settings } = useSiteContent();
 
   useEffect(() => {
@@ -31,7 +31,10 @@ export default function CmsPage({ route, fallback: Fallback, className }) {
     return () => observer.disconnect();
   }, [sections]);
 
-  if (!sections.length) return <Fallback />;
+  if (!sections.length) {
+    if (loading && loadingFallback) return loadingFallback;
+    return <Fallback />;
+  }
 
   return (
     <main className={className}>

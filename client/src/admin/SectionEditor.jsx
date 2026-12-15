@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   adminCreateItem,
@@ -9,6 +9,7 @@ import {
   adminPatchSection,
   adminReorderItems,
   adminRestoreVersion,
+  uploadMedia,
 } from "../lib/api";
 import {
   ITEMS_LABEL,
@@ -124,6 +125,13 @@ function defaultItemData(type) {
   return ITEM_DEFAULTS[type] || { title: "New item" };
 }
 
+function captionFromFile(name) {
+  return String(name || "")
+    .replace(/\.[^.]+$/, "")
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 export default function SectionEditor() {
   const { pageId, sectionId } = useParams();
   const navigate = useNavigate();
@@ -150,6 +158,8 @@ export default function SectionEditor() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [confirm, setConfirm] = useState(null);
   const [restoring, setRestoring] = useState(false);
+  const galleryInputRef = useRef(null);
+  const [uploading, setUploading] = useState(null);
 
   function applySection(next) {
     setSection(next);
@@ -315,6 +325,41 @@ export default function SectionEditor() {
       setPreviewKey((value) => value + 1);
     } catch (err) {
       toast(err.message || "Could not add item", "error");
+    }
+  }
+
+  async function uploadGalleryPhotos(fileList) {
+    if (!section) return;
+    const files = [...(fileList || [])].slice(0, Math.max(0, maxItems - items.length));
+    if (!files.length) {
+      toast(`Gallery is full (${maxItems} photos max)`, "error");
+      return;
+    }
+
+    setUploading({ done: 0, total: files.length });
+    let added = 0;
+
+    for (const [index, file] of files.entries()) {
+      try {
+        const media = await uploadMedia(file, { title: file.name });
+        const { item } = await adminCreateItem({
+          section_id: section.id,
+          data: { title: captionFromFile(file.name) },
+          image_id: media.id,
+        });
+        setItems((current) => [...current, item]);
+        added += 1;
+      } catch (err) {
+        toast(`${file.name}: ${err.message || "upload failed"}`, "error");
+      }
+      setUploading({ done: index + 1, total: files.length });
+    }
+
+    setUploading(null);
+    if (added > 0) {
+      toast(`${added} photo${added === 1 ? "" : "s"} added`);
+      await loadVersions();
+      setPreviewKey((value) => value + 1);
     }
   }
 
@@ -722,15 +767,40 @@ export default function SectionEditor() {
                       Use the arrow buttons to change the order. Changes save automatically.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="s-btn s-btn-sm"
-                    onClick={addItem}
-                    disabled={items.length >= maxItems}
-                  >
-                    <Icon name="add" style={{ fontSize: 16 }} />
-                    Add {type === "gallery" ? "photo" : "item"}
-                  </button>
+                  {type === "gallery" ? (
+                    <>
+                      <button
+                        type="button"
+                        className="s-btn s-btn-primary s-btn-sm"
+                        onClick={() => galleryInputRef.current?.click()}
+                        disabled={items.length >= maxItems || Boolean(uploading)}
+                      >
+                        <Icon name="upload" style={{ fontSize: 15 }} />
+                        {uploading ? `Uploading ${uploading.done}/${uploading.total}…` : "Upload photos"}
+                      </button>
+                      <input
+                        ref={galleryInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        hidden
+                        onChange={(event) => {
+                          uploadGalleryPhotos(event.target.files);
+                          event.target.value = "";
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="s-btn s-btn-sm"
+                      onClick={addItem}
+                      disabled={items.length >= maxItems}
+                    >
+                      <Icon name="add" style={{ fontSize: 16 }} />
+                      Add item
+                    </button>
+                  )}
                 </div>
 
                 <div className="mt-4 space-y-3">
@@ -861,11 +931,18 @@ export default function SectionEditor() {
                 {items.length < maxItems ? (
                   <button
                     type="button"
-                    onClick={addItem}
-                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-lineStrong bg-white px-4 py-3.5 text-[12.5px] font-semibold text-ink hover:border-indigo hover:text-indigo"
+                    onClick={() =>
+                      type === "gallery" ? galleryInputRef.current?.click() : addItem()
+                    }
+                    disabled={type === "gallery" && Boolean(uploading)}
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-lineStrong bg-white px-4 py-3.5 text-[12.5px] font-semibold text-ink hover:border-indigo hover:text-indigo disabled:opacity-60"
                   >
-                    <Icon name="add" style={{ fontSize: 18 }} />
-                    Add {type === "gallery" ? "photo" : "item"}
+                    <Icon name={type === "gallery" ? "upload" : "add"} style={{ fontSize: 18 }} />
+                    {type === "gallery"
+                      ? uploading
+                        ? `Uploading ${uploading.done}/${uploading.total}…`
+                        : "Upload more photos"
+                      : "Add item"}
                   </button>
                 ) : null}
               </div>

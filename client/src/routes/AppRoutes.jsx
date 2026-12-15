@@ -1,4 +1,5 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useParams, Link } from 'react-router-dom';
+import CmsPage from '../components/Sections/CmsPage';
 import Home from '../pages/Home/Home';
 import About from '../pages/About/About';
 import ManagementTeam from '../pages/About/ManagementTeam';
@@ -22,6 +23,42 @@ import AdminApp from '../admin/AdminApp';
 // import Appealsfoodgrains from '../pages/Appeals/Appealsfoodgrains';
 // import Appealseducation from '../pages/Appeals/Appealseducation';
 
+function ProgramNotFound() {
+  return (
+    <main className="education-page">
+      <div className="section-container" style={{ padding: '140px 20px', textAlign: 'center' }}>
+        <h1>Program not found</h1>
+        <p style={{ margin: '12px 0 24px' }}>This program is not available yet.</p>
+        <Link to="/programs" className="btn-primary-glass">
+          View all programs
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+function ProgramLoading() {
+  return (
+    <main className="education-page">
+      <div className="section-container" style={{ padding: '140px 20px', textAlign: 'center' }}>
+        <p>Loading program…</p>
+      </div>
+    </main>
+  );
+}
+
+function DynamicProgram() {
+  const { slug } = useParams();
+  return (
+    <CmsPage
+      route={`/programs/${slug}`}
+      className="education-page"
+      fallback={ProgramNotFound}
+      loadingFallback={<ProgramLoading />}
+    />
+  );
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -41,6 +78,7 @@ function AppRoutes() {
       <Route path="/programs/orphanage" element={<Orphanage />} />
       <Route path="/programs/old-age-home" element={<OldAgeHome />} />
       <Route path="/programs/pashu-premi" element={<PashuPremi />} />
+      <Route path="/programs/:slug" element={<DynamicProgram />} />
 
       {/* APPEALS */}
       <Route path="/Appeals/Medical" element={<MedicalSupport />} />
