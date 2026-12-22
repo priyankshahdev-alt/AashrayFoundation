@@ -106,7 +106,10 @@ export const SECTION_SETTINGS = {
     { path: "secondaryCta.label", label: "Secondary button text" },
     { path: "secondaryCta.to", label: "Secondary button link" },
   ],
-  donation: [{ path: "presets", label: "Amount choices (comma separated)", type: "list" }],
+  donation: [
+    { path: "presets", label: "Amount choices (comma separated)", type: "list" },
+    { path: "ctaLabel", label: "Button text" },
+  ],
   form: [
     { path: "formType", label: "What kind of form?", type: "select", options: ["contact", "volunteer", "partner", "newsletter"] },
     { path: "submitLabel", label: "Button text" },

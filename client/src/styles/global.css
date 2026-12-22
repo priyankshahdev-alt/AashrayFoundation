@@ -519,6 +519,34 @@ strong {
   transform: none;
 }
 
+/* CMS page loading state (shown while page content is fetched) */
+.cms-page-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 60vh;
+  padding: 120px 20px;
+  color: var(--text-light);
+  font-size: var(--fs-small);
+}
+
+.cms-page-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--line);
+  border-top-color: var(--indigo);
+  border-radius: 50%;
+  animation: cms-spin 0.7s linear infinite;
+}
+
+@keyframes cms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

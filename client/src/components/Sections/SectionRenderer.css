@@ -163,6 +163,49 @@
   margin-top: var(--space-3);
 }
 
+.cms-donate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-5);
+  padding: 0 24px;
+  border: 1px solid var(--indigo);
+  border-radius: var(--r-sm);
+  background: var(--indigo);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.cms-donate-btn:hover {
+  background: var(--indigo-deep);
+  border-color: var(--indigo-deep);
+}
+
+.cms-donate-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.cms-donation-status {
+  margin-top: var(--space-3);
+  font-size: var(--fs-small);
+  text-align: center;
+}
+
+.cms-donation-status.is-ok {
+  color: #1f7a4d;
+}
+
+.cms-donation-status.is-error {
+  color: #b42318;
+}
+
 .cms-donation-qr {
   display: flex;
   flex-direction: column;

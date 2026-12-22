@@ -628,6 +628,28 @@ function Gallery({ section }) {
   );
 }
 
+const RAZORPAY_KEY = "rzp_live_T1vEMMkRqw3jrw";
+
+function loadRazorpayScript() {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 function Donation({ section, siteSettings }) {
   const settings = asObject(section.settings);
   const site = asObject(siteSettings?.donation);
@@ -635,7 +657,46 @@ function Donation({ section, siteSettings }) {
     ? settings.presets
     : site.presets || [500, 1000, 2500, 5000];
   const [amount, setAmount] = useState(presets[0]);
+  const [status, setStatus] = useState(null);
+  const [busy, setBusy] = useState(false);
   const qr = site.qrImage || "https://res.cloudinary.com/dtd7q0yi/image/upload/f_auto,q_auto,w_1600,c_limit/v1797246550/ashray/qr-code.jpg";
+
+  async function handleDonate() {
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value < 1) {
+      setStatus({ type: "error", message: "Please enter a valid donation amount." });
+      return;
+    }
+
+    setBusy(true);
+    setStatus(null);
+    try {
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        setStatus({ type: "error", message: "Unable to load the payment gateway. Please try again." });
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: RAZORPAY_KEY,
+        amount: Math.round(value * 100),
+        currency: "INR",
+        name: "Ashray for Life Foundation",
+        description: "Donation to Ashray for Life Foundation",
+        image: "https://res.cloudinary.com/dtd7q0yi/image/upload/f_auto,q_auto,w_1600,c_limit/v1797246342/ashray/Ashray-Foundation-logo.png",
+        theme: { color: "#2e2c8a" },
+        handler: function () {
+          setStatus({ type: "ok", message: "Thank you for your donation!" });
+        },
+        modal: {
+          ondismiss: function () {},
+        },
+      });
+      rzp.open();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <section className="cms-donation">
@@ -680,6 +741,20 @@ function Donation({ section, siteSettings }) {
             {site.upiId ? (
               <p className="cms-donation-upi">
                 UPI: <strong>{site.upiId}</strong>
+              </p>
+            ) : null}
+
+            <button
+              type="button"
+              className="cms-donate-btn"
+              onClick={handleDonate}
+              disabled={busy}
+            >
+              {busy ? "Opening…" : settings.ctaLabel || "Donate Now"}
+            </button>
+            {status ? (
+              <p className={`cms-donation-status ${status.type === "error" ? "is-error" : "is-ok"}`}>
+                {status.message}
               </p>
             ) : null}
           </div>
