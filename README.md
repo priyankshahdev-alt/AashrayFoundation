@@ -61,6 +61,14 @@ npm run media:migrate # compress + upload client/public images to Cloudinary
 One `package.json` and one `node_modules` at the root cover both the client and
 the server.
 
+### Google Sheets sync
+
+Volunteer applications can also be appended to the `AFLF - Contact Us` Google
+Sheet. Paste [`docs/google-sheets-volunteer.gs`](./docs/google-sheets-volunteer.gs)
+into the sheet's Apps Script editor, deploy it as a Web App, then set
+`GOOGLE_SHEET_WEB_APP_URL` and `GOOGLE_SHEET_SHARED_SECRET` locally and in
+Vercel. Full steps: [`docs/google-sheets-volunteer-setup.md`](./docs/google-sheets-volunteer-setup.md).
+
 ## CMS
 
 Data model, API reference, upload flow and deployment notes:
