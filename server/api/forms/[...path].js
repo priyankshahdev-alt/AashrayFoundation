@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { db } from "../_lib/db.js";
+import { appendVolunteerToSheet } from "../_lib/googleSheet.js";
 import {
   HttpError,
   clientIp,
@@ -21,11 +22,37 @@ const common = {
 };
 
 const contactSchema = z.object(common);
+const timeString = z
+  .string()
+  .trim()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a valid time")
+  .optional()
+  .or(z.literal(""));
+
+const dateString = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date (YYYY-MM-DD)")
+  .optional()
+  .or(z.literal(""));
+
 const volunteerSchema = z.object({
   ...common,
   area: z.string().trim().max(120).optional(),
   availability: z.string().trim().max(120).optional(),
-  city: z.string().trim().max(120).optional(),
+  city: z.string().trim().min(1, "Please select your city or nearest station").max(120),
+  age: z.number().int().min(13).max(100).optional(),
+  profession: z.enum(["student", "working"]).optional().or(z.literal("")),
+  collegeName: z.string().trim().max(160).optional().or(z.literal("")),
+  course: z.string().trim().max(120).optional().or(z.literal("")),
+  division: z.string().trim().max(80).optional().or(z.literal("")),
+  totalHours: z.number().min(1).max(80).optional(),
+  startDate: dateString,
+  timeSlot: z.string().trim().max(80).optional().or(z.literal("")),
+  // Legacy field names kept so older clients keep working.
+  hoursPerWeek: z.number().min(1).max(80).optional(),
+  startTime: timeString,
+  endTime: timeString,
 });
 const partnerSchema = z.object({
   ...common,
@@ -108,5 +135,17 @@ export default handle(async (req, res) => {
       ${JSON.stringify(payload)}::jsonb, ${hashIp(ip)})
   `;
 
-  return sendJson(res, 201, { ok: true, message: PUBLIC_MESSAGES[type] });
+  // The database row is the source of truth. For volunteer applications,
+  // mirror the submission to Google Sheets when the Web App URL is configured.
+  let sheetSynced;
+  if (type === "volunteer") {
+    const sheetResult = await appendVolunteerToSheet(payload);
+    sheetSynced = sheetResult.synced === true;
+  }
+
+  return sendJson(res, 201, {
+    ok: true,
+    message: PUBLIC_MESSAGES[type],
+    ...(sheetSynced !== undefined ? { sheetSynced } : {}),
+  });
 });

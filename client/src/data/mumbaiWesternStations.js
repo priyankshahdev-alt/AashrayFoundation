@@ -1,0 +1,58 @@
+// Stations on the Western Line of the Mumbai Suburban Railway, in route
+// order from Churchgate (south) to Dahanu Road (north). Used by the
+// searchable city/area dropdown on the volunteer application form.
+
+export const WESTERN_LINE_STATIONS = [
+  { name: "Churchgate", zone: "South Mumbai" },
+  { name: "Marine Lines", zone: "South Mumbai" },
+  { name: "Charni Road", zone: "South Mumbai" },
+  { name: "Grant Road", zone: "South Mumbai" },
+  { name: "Mumbai Central", zone: "South Mumbai" },
+  { name: "Mahalaxmi", zone: "South Mumbai" },
+  { name: "Lower Parel", zone: "South Mumbai" },
+  { name: "Prabhadevi", zone: "South Mumbai" },
+  { name: "Dadar", zone: "Central Mumbai" },
+  { name: "Matunga Road", zone: "Central Mumbai" },
+  { name: "Mahim", zone: "Central Mumbai" },
+  { name: "Bandra", zone: "Western Suburbs" },
+  { name: "Khar Road", zone: "Western Suburbs" },
+  { name: "Santacruz", zone: "Western Suburbs" },
+  { name: "Vile Parle", zone: "Western Suburbs" },
+  { name: "Andheri", zone: "Western Suburbs" },
+  { name: "Jogeshwari", zone: "Western Suburbs" },
+  { name: "Ram Mandir", zone: "Western Suburbs" },
+  { name: "Goregaon", zone: "Western Suburbs" },
+  { name: "Malad", zone: "Western Suburbs" },
+  { name: "Kandivali", zone: "Western Suburbs" },
+  { name: "Borivali", zone: "Western Suburbs" },
+  { name: "Dahisar", zone: "Western Suburbs" },
+  { name: "Mira Road", zone: "Mira-Bhayandar" },
+  { name: "Bhayandar", zone: "Mira-Bhayandar" },
+  { name: "Naigaon", zone: "Vasai-Virar" },
+  { name: "Vasai Road", zone: "Vasai-Virar" },
+  { name: "Nalasopara", zone: "Vasai-Virar" },
+  { name: "Virar", zone: "Vasai-Virar" },
+  { name: "Vaitarna", zone: "Palghar" },
+  { name: "Saphale", zone: "Palghar" },
+  { name: "Kelve Road", zone: "Palghar" },
+  { name: "Palghar", zone: "Palghar" },
+  { name: "Umroli", zone: "Palghar" },
+  { name: "Boisar", zone: "Palghar" },
+  { name: "Vangaon", zone: "Palghar" },
+  { name: "Dahanu Road", zone: "Palghar" },
+];
+
+// Common spellings and short forms so people can search the way they speak.
+export const STATION_SEARCH_ALIASES = {
+  Kandivali: "kandivli",
+  Mahim: "mahim junction",
+  "Khar Road": "khar",
+  "Matunga Road": "matunga",
+  "Mumbai Central": "bombay central",
+  "Vile Parle": "vileparle",
+  Bhayandar: "bhayander",
+  "Vasai Road": "vasai",
+  Nalasopara: "nallasopara",
+  "Kelve Road": "kelve",
+  "Dahanu Road": "dahanu",
+};
